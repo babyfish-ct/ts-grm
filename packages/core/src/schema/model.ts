@@ -19,6 +19,7 @@ import {
     __InheritanceType, 
     __InheritedModelCreator, 
     __MakeAllModelMembers, 
+    __MakeTableMembers, 
     __ModelContext, 
     __ModelCreator, 
     __ModelIdKey, 
@@ -47,6 +48,7 @@ function modelCreator(): __ModelCreator {
         TName, 
         TIdKey, 
         TCtor, 
+        __CtorMembers<TCtor>, 
         __CtorMembers<TCtor>, 
         never, 
         TModifier
@@ -97,6 +99,7 @@ function modelCreator(): __ModelCreator {
             __ModelIdKey<TSuperModel>, 
             TCtor, 
             __MakeAllModelMembers<TName, TCtor, TSuperModel>,
+            __MakeTableMembers<TName, TCtor, TSuperModel, TInheritanceType>,
             __ModelName<TSuperModel> | __ModelSuperNames<TSuperModel>,
             any
         > => {
@@ -115,6 +118,7 @@ function modelCreator(): __ModelCreator {
                 __ModelIdKey<TSuperModel>, 
                 TCtor, 
                 __MakeAllModelMembers<TName, TCtor, TSuperModel>,
+                __MakeTableMembers<TName, TCtor, TSuperModel, TInheritanceType>,
                 __ModelName<TSuperModel> | __ModelSuperNames<TSuperModel>,
                 any
             >(
@@ -168,15 +172,16 @@ export interface Model<
     TIdKey extends string,
     TCtor extends __Ctor,
     TAllMembers extends object,
+    TTableMembers extends object,
     TSuperNames extends string | never,
     TModifier extends __ModifierType
 > {
     __type(): {
-        model: [TName, TIdKey, TCtor, TAllMembers, TSuperNames, TModifier] | true
+        model: [TName, TIdKey, TCtor, TAllMembers, TTableMembers, TSuperNames, TModifier] | true
     }
 }
 
-export type AnyModel = Model<any, any, any, any, any, any>;
+export type AnyModel = Model<any, any, any, any, any, any, any>;
 
 export type UserIdGenerator<T> = () => T;
 

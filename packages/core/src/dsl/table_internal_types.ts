@@ -193,7 +193,7 @@ export type __DslReferenceKeyMembers<TModel extends AnyModel, TMembers, TNullity
 };
 
 export type __DiscriminatorMembers<TModel, TNullity extends __NullityType> = 
-    TModel extends Model<any, any, any, any, any, infer Modifier>
+    TModel extends Model<any, any, any, any, any, any, infer Modifier>
         ? (
             Modifier extends "OPEN" | "ABSTRACT"
                 ? { readonly __discriminator: StrExpression<__MakeType<string, TNullity>>; }

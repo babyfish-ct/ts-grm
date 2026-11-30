@@ -82,7 +82,7 @@ export type __DerivedType<
                     __ModelSuperNames<TDerivedModel>
                 >
     ) | (
-        TModel extends Model<any, any, any, any, any, infer Modifier>
+        TModel extends Model<any, any, any, any, any, any, infer Modifier>
             ? Modifier extends "ABSTRACT" | "ABSTRACT_BY_NUM"
                 ? never
                 : TSuper extends { __typename: string; }

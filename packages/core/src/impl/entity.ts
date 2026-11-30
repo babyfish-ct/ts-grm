@@ -29,7 +29,6 @@ import { __EMPTY_PROP_DEFINITION_DATA, __IdGenerator, __ModifierType, __PropData
 import { ExplicitDataType } from "./explicit";
 import { Filter } from "./dto_mapping";
 import { ScalarType } from "@/schema/scalar";
-import { openSync } from "fs";
 
 export class Entity {
 
@@ -80,7 +79,7 @@ export class Entity {
     private _typeMapByTypeName: Map<string, Entity> | undefined = undefined;
 
     static of(model: AnyModel): Entity {
-        return (model as ModelImpl<any, any, any, any, any, any>).toEntity()
+        return (model as ModelImpl<any, any, any, any, any, any, any>).toEntity()
     }
 
     constructor(
@@ -100,8 +99,8 @@ export class Entity {
                 "${CAMEL_CASE_REGEX.source}"`
             )
         }
-        this.modifier = (model as ModelImpl<any, any, any, any, any, any>).modifier;
-        const superModel = (model as ModelImpl<any, any, any, any, any, any>).superModel;
+        this.modifier = (model as ModelImpl<any, any, any, any, any, any, any>).modifier;
+        const superModel = (model as ModelImpl<any, any, any, any, any, any, any>).superModel;
         if (superModel != null) {
             const superModifier = (superModel as AnyModelImpl).modifier;
             if (superModifier !== "OPEN" && superModifier !== "ABSTRACT" 

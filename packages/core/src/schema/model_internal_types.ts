@@ -33,6 +33,7 @@ export interface __SimplestModelCreator<TModifier extends __ModifierType> {
         TIdKey, 
         TCtor, 
         __Decl<TName, TCtor, never>, 
+        __Decl<TName, TCtor, never>, 
         never, 
         TModifier
     >;
@@ -73,14 +74,14 @@ export interface __ExtendableModelCreator<
 >extends __SimplestModelCreator<TModifier> {
     
     extends<
-        TSuperModel extends Model<any, any, any, any, any, "OPEN" | "ABSTRACT_BY_NUM" | "OPEN_BY_NUM" | "ABSTRACT">,
+        TSuperModel extends Model<any, any, any, any, any, any, "OPEN" | "ABSTRACT_BY_NUM" | "OPEN_BY_NUM" | "ABSTRACT">,
         TInheritanceType extends __InheritanceType = "INDIVIDUAL_TABLE"
     >(
         superModel: TSuperModel,
         ineritanceType?: TInheritanceType
     ): __InheritedModelCreator<
         TSuperModel, 
-        TSuperModel extends Model<any, any, any, any, any, infer SuperModifier>
+        TSuperModel extends Model<any, any, any, any, any, any, infer SuperModifier>
             ? TModifier extends "ABSTRACT" | "ABSTRACT_BY_NUM"
                 ? SuperModifier extends "OPEN_BY_NUM" | "ABSTRACT_BY_NUM"
                     ? "ABSTRACT_BY_NUM"
@@ -113,6 +114,7 @@ export interface __InheritedModelCreator<
         __ModelIdKey<TSuperModel>, 
         TCtor, 
         __MakeAllModelMembers<TName, TCtor, TSuperModel>,
+        __MakeTableMembers<TName, TCtor, TSuperModel, TInheritanceType>,
         __ModelName<TSuperModel> | __ModelSuperNames<TSuperModel>,
         TModifier
     >;
@@ -157,33 +159,38 @@ export interface __Ctor {
 }
 
 export type __ModelName<TModel extends AnyModel> =
-    TModel extends Model<infer TName, any, any, any, any, any>
+    TModel extends Model<infer TName, any, any, any, any, any, any>
         ? TName
         : never;
 
 export type __ModelIdKey<TModel extends AnyModel> =
-    TModel extends Model<any, infer IdKey, any, any, any, any>
+    TModel extends Model<any, infer IdKey, any, any, any, any, any>
         ? IdKey
         : never;
 
 export type __ModelSuperNames<TModel extends AnyModel> =
-    TModel extends Model<any, any, any, any, infer TSuperNames, any>
+    TModel extends Model<any, any, any, any, any, infer TSuperNames, any>
         ? TSuperNames
         : never;
 
 export type __ModelCtor<TModel extends AnyModel> =
-    TModel extends Model<any, any, infer TCtor, any, any, any>
-        ? TCtor
+    TModel extends Model<any, any, infer Ctor, any, any, any, any>
+        ? Ctor
         : never;
 
 export type __DeclaredModelMembers<TModel extends AnyModel> =
-    TModel extends Model<any, any, infer TCtor, any, any, any>
-        ? __CtorMembers<TCtor>
+    TModel extends Model<any, any, infer Ctor, any, any, any, any>
+        ? __CtorMembers<Ctor>
         : never;
 
 export type __AllModelMembers<TModel extends AnyModel> =
-    TModel extends Model<any, any, any, infer TAllMembers, any, any>
-        ? TAllMembers
+    TModel extends Model<any, any, any, infer AllMembers, any, any, any>
+        ? AllMembers
+        : never;
+
+export type __TableMembers<TModel extends AnyModel> =
+    TModel extends Model<any, any, any, any, infer TableMembers, any, any>
+        ? TableMembers
         : never;
 
 export type __DeclaringModelName<TProp> =
@@ -196,15 +203,26 @@ export type __SuperDeclaringModelNames<TProp> =
         ? SuperDeclaringModelNames
         : never;
 
-export type __MakeAllModelMembers<TName extends string, TCtor extends __Ctor, TSuperModel extends AnyModel | undefined> =
-    TSuperModel extends never 
-        ? __Decl<TName, TCtor, never>
-        : TSuperModel extends Model<any, any, any, infer SuperMembers, infer SuperNames, any>
+export type __MakeAllModelMembers<TName extends string, TCtor extends __Ctor, TSuperModel extends AnyModel | never> =
+    TSuperModel extends Model<any, any, any, infer SuperMembers, any, infer SuperNames, any>
+        ? __All<
+            SuperMembers, 
+            __Decl<TName, TCtor, SuperNames>
+        >
+        : __Decl<TName, TCtor, never>;
+
+export type __MakeTableMembers<TName extends string, TCtor extends __Ctor, TSuperModel extends AnyModel | never, TInheritanceType extends __InheritanceType> =
+    TSuperModel extends Model<any, infer SuperIdKey, any, any, infer SuperMembers, infer SuperNames, any>
+        ? TInheritanceType extends "SHARED_TABLE"
             ? __All<
                 SuperMembers, 
                 __Decl<TName, TCtor, SuperNames>
             >
-            : never;
+            : __All<
+                { readonly [K in SuperIdKey]: SuperMembers[K & keyof SuperMembers] },
+                __Decl<TName, TCtor, never>
+            >
+        : __Decl<TName, TCtor, never>;
 
 export type __Decl<TName extends string, TCtor extends __Ctor, TSuperModelNames extends string | never> =
     { 
@@ -256,25 +274,25 @@ export interface __DeclaringArware<
 }
 
 export type __OneToOneMappedByKeys<TModel extends AnyModel> =
-    TModel extends Model<any, any, infer TCtor, any, any, any>
+    TModel extends Model<any, any, infer Ctor, any, any, any, any>
         ? __ExpectedKeysImpl<
-            __CtorMembers<TCtor>, 
+            __CtorMembers<Ctor>, 
             __OneToOnePropContract<any, any, "COLUMNS" | "MIDDLE_TABLE", any, any, any>
         > & string :
         never;
 
 export type __OneToManyMappedByKeys<TModel extends AnyModel> =
-    TModel extends Model<any, any, infer TCtor, any, any, any>
+    TModel extends Model<any, any, infer Ctor, any, any, any, any>
         ? __ExpectedKeysImpl<
-            __CtorMembers<TCtor>, 
+            __CtorMembers<Ctor>, 
             __ManyToOnePropContract<any, any, "COLUMNS" | "MIDDLE_TABLE", any, any, any>
         > & string :
         never;
 
 export type __ManyToManyMappedByKeys<TModel extends AnyModel> =
-    TModel extends Model<any, any, infer TCtor, any, any, any>
+    TModel extends Model<any, any, infer Ctor, any, any, any, any>
         ? __ExpectedKeysImpl<
-            __CtorMembers<TCtor>, 
+            __CtorMembers<Ctor>, 
             __ManyToManyPropContract<any, "MIDDLE_TABLE", any, any, any>
         > & string :
         never;
@@ -283,7 +301,7 @@ export type __MiddleEntityJoinThisKeys<
     TModel extends AnyModel, 
     TAssociationType extends __AssociationType
 > =
-    TModel extends Model<any, any, infer TCtor, any, any, any>
+    TModel extends Model<any, any, infer TCtor, any, any, any, any>
         ? __ExpectedKeysImpl<
             __CtorMembers<TCtor>, 
             TAssociationType extends "ONE_TO_ONE"
@@ -298,9 +316,9 @@ export type __MiddleEntityJoinTargetKeys<
     TMiddleModel extends AnyModel,
     TTargetModel extends AnyModel,
     TAssociationType extends __AssociationType
-> = TMiddleModel extends Model<any, any, infer TCtor, any, any, any>
+> = TMiddleModel extends Model<any, any, infer Ctor, any, any, any, any>
         ? __ExpectedKeysImpl<
-            __CtorMembers<TCtor>, 
+            __CtorMembers<Ctor>, 
             TAssociationType extends "ONE_TO_ONE"
                 ? __OneToOnePropContract<TTargetModel, any, "COLUMNS", any, any, any>
             : TAssociationType extends "MANY_TO_ONE"
@@ -368,7 +386,7 @@ export type __ComplexTableOptions<
                 ? { readonly discriminatorValue: number; }
             : TModifier extends "OPEN"
                 ? { readonly discriminatorValue?: typeof DISCRIMINATOR_VALUE_MODEL_NAME | string; }
-            : [TSuperModel] extends [Model<any, any, any, any, any, infer SuperModifier>]
+            : [TSuperModel] extends [Model<any, any, any, any, any, any, infer SuperModifier>]
                 ? SuperModifier extends "OPEN_BY_NUM" | "ABSTRACT_BY_NUM"
                     ? { readonly discriminatorValue: number; }
                 : SuperModifier extends "OPEN" | "ABSTRACT"

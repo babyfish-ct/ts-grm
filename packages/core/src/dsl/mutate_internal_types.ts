@@ -28,7 +28,7 @@ export type __MutatedMembers<
     TModel extends AnyModel | AnyAssociationModel,
     TAssignable extends boolean = false
 > = 
-    TModel extends Model<any, any, any, any, any, infer Modifier>
+    TModel extends Model<any, any, any, any, any, any, infer Modifier>
         ? __NormalizeOptions<
             __MutatedMembersImpl<__FlattenMembers<__AllModelMembers<TModel>>, TAssignable> & (
                 Modifier extends "OPEN" | "ABSTRACT"

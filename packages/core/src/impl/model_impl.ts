@@ -23,6 +23,7 @@ export class ModelImpl<
     TIdKey extends string,
     TCtor extends __Ctor,
     TAllMembers extends object,
+    TTableMembers extends object,
     TSuperNames extends string | never,
     TModifier extends __ModifierType
 > implements Model<
@@ -30,6 +31,7 @@ export class ModelImpl<
     TIdKey,
     TCtor,
     TAllMembers,
+    TTableMembers,
     TSuperNames,
     TModifier
 >, ModelContract {
@@ -43,7 +45,7 @@ export class ModelImpl<
     private _derivedModels: Set<AnyModelImpl> | undefined;
 
     __type(): {
-        model: [TName, TIdKey, TCtor, TAllMembers, TSuperNames, TModifier] | true
+        model: [TName, TIdKey, TCtor, TAllMembers, TTableMembers, TSuperNames, TModifier] | true
     } {
         return { model: true };
     }
@@ -76,7 +78,7 @@ export class ModelImpl<
         }
         ALL_MODEL_MAP.set(name, this);
         if (superModel != null) {
-            const superImpl = superModel as ModelImpl<any, any, any, any, any, any>;
+            const superImpl = superModel as ModelImpl<any, any, any, any, any, any, any>;
             let derivedModels = superImpl._derivedModels;
             if (derivedModels == null) {
                 superImpl._derivedModels = derivedModels = new Set();
@@ -108,7 +110,7 @@ export class ModelImpl<
     }
 }
 
-export type AnyModelImpl = ModelImpl<any, any, any, any, any, any>;
+export type AnyModelImpl = ModelImpl<any, any, any, any, any, any, any>;
 
 export type ModelOptions = {
     readonly sharedTable: boolean;

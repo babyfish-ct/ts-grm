@@ -56,7 +56,7 @@ export type __PartialDiscriminatorMembers<
     TKeys extends string
 > =
     "__discriminator" extends TKeys
-        ? TModel extends Model<any, any, any, any, any, infer Modifier>
+        ? TModel extends Model<any, any, any, any, any, any, infer Modifier>
             ? (
                 Modifier extends "OPEN" | "ABSTRACT"
                     ? { readonly __discriminator: StrExpression<__MakeType<string, TNullity>>; }
