@@ -20,7 +20,7 @@ import { __AssociationKeyType } from "./association_internal_types";
 import { __ReferencePropContract, __ScalarPropContract } from "@/schema/prop_internal_types";
 import { __MakeAssignableExpression, __MakeExpression, __StaticEntityTableMembers, __TableLike } from "./table_internal_types";
 import { Expression, NumExpression, StrExpression } from "./expression";
-import { __CombinedNullity, __EmbeddedPropContract, __NullityType, __TargetModelOf, __WithNullity } from "@/index_internal";
+import { __CombinedNullity, __EmbeddedPropContract, __NullityType, __TableMembers, __TargetModelOf, __WithNullity } from "@/index_internal";
 import { AtLeastOne, INSERTED_FLAG } from "./utils";
 import { Table } from "./table";
 
@@ -30,7 +30,7 @@ export type __MutatedMembers<
 > = 
     TModel extends Model<any, any, any, any, any, any, infer Modifier>
         ? __NormalizeOptions<
-            __MutatedMembersImpl<__FlattenMembers<__AllModelMembers<TModel>>, TAssignable> & (
+            __MutatedMembersImpl<__FlattenMembers<__TableMembers<TModel>>, TAssignable> & (
                 Modifier extends "OPEN" | "ABSTRACT"
                     ? { readonly __discriminator: StrExpression<string>; } 
                 : Modifier extends "OPEN_BY_NUM" | "ABSTRACT_BY_NUM"

@@ -14,6 +14,7 @@
 
 import { AnyAssociationModel, AnyModel, BaseModel, err, INSERTED_FLAG, spi } from "@ts-grm/core";
 import { BaseModelImpl } from "./abstract_base_query_impl";
+import en from "zod/v4/locales/en.cjs";
 
 export function toTables(
     args: ReadonlyArray<any>
@@ -34,7 +35,7 @@ export function toTable(
         : spi.Entity.of(model as AnyModel).table(undefined);
 }
 
-export function propsOf(
+export function mutatedPropsOf(
     model: AnyModel | AnyAssociationModel,
     keys: ReadonlyArray<string>
 ): ReadonlyArray<spi.EntityProp> | ReadonlyArray<spi.AssociationProp> {
@@ -57,6 +58,7 @@ export function propsOf(
     }
     const entityModel = model as AnyModel;
     const entity = spi.Entity.of(entityModel);
+    const tableEntity = entity.tableEntity;
     return keys.map(key => {
         const prop = entity.expandedPropMap.get(key);
         if (prop == null) {
@@ -66,6 +68,15 @@ export function propsOf(
                 }" in the model ${
                     entity.toString()
                 }`
+            );
+        }
+        if (prop.declaringEntity.tableEntity !== tableEntity) {
+            throw new err.ArgumentError(
+                `Illegal mutable property "${
+                    prop.toString()
+                }" which is not belong to "${
+                    entity.name
+                }"`
             );
         }
         return prop;
@@ -98,6 +109,7 @@ export function returnedPropsOf(
     }
     const entityModel = model as AnyModel;
     const entity = spi.Entity.of(entityModel);
+    const tableEntity = entity.tableEntity;
     return keys.map(key => {
         if (key === INSERTED_FLAG) {
             return key;
@@ -110,6 +122,15 @@ export function returnedPropsOf(
                 }" in the model ${
                     entity.toString()
                 }`
+            );
+        }
+        if (prop.declaringEntity.tableEntity !== tableEntity) {
+            throw new err.ArgumentError(
+                `Illegal mutable property "${
+                    prop.toString()
+                }" which is not belong to "${
+                    entity.name
+                }"`
             );
         }
         return prop;

@@ -45,6 +45,15 @@ export class OnConflictUpdateContextImpl<
         if (prop == null) {
             throw new err.ArgumentError(`There is no updatable key "${key as string}"`);
         }
+        if (this._entity instanceof spi.Entity && this._entity.tableEntity !== (prop.declaringEntity as spi.Entity).tableEntity) {
+            throw new err.ArgumentError(
+                `The updated property "${
+                    prop.toString()
+                }" does not belong to "${
+                    this._entity.tableEntity.name
+                }"`
+            );
+        }
         const valueExpr = value instanceof spi.AbstractExpr
             ? value
             : dsl.literal(value) as spi.AbstractExpr<any>;

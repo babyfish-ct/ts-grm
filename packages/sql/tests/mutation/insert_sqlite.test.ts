@@ -355,7 +355,7 @@ describe("InsertSqliteTest", () => {
         });
     });
 
-    it("insertEntityOnConflictDoNothing", async() => {
+    it("insertEntityOnConflictDoFakeUpdate", async() => {
         const result = await sqlClient.execute(async () => {
             setRollbackOnly(sqlClient);
             return await sqlClient
@@ -365,46 +365,7 @@ describe("InsertSqliteTest", () => {
                     ["PaperBook", "Cockroach DB", 4, 69.9, "2"]
                 )
                 .onConflict("name", "edition")
-                .doNothing()
-                .execute();
-        });
-        sqlRecord.assert({
-            sql: `
-                insert into BOOK(
-                    TYPE,
-                    NAME,
-                    EDITION,
-                    PRICE,
-                    STORE_ID
-                )
-                values
-                    (?, ?, ?, ?, ?),
-                    (?, ?, ?, ?, ?)
-                on conflict(
-                    NAME,
-                    EDITION
-                ) do nothing
-            `,
-            args: [
-                'PaperBook', 'GraphQL in Action', 3, 69.9, '2',
-                'PaperBook', 'Cockroach DB', 4, 69.9, '2'
-            ],
-            purpose: "insert"
-        });
-        expect(result).toEqual({"affectedRowCount":1});
-    });
-
-    it("insertEntityOnConflictDoByFakeUpdating", async() => {
-        const result = await sqlClient.execute(async () => {
-            setRollbackOnly(sqlClient);
-            return await sqlClient
-                .createInsert(BOOK, "__discriminator", "name", "edition", "price", "storeId")
-                .rows(
-                    ["PaperBook", "GraphQL in Action", 3, 69.9, "2"],
-                    ["PaperBook", "Cockroach DB", 4, 69.9, "2"]
-                )
-                .onConflict("name", "edition")
-                .doNothing()
+                .doFakeUpdate()
                 .returning("id")
                 .execute();
         });
@@ -439,6 +400,102 @@ describe("InsertSqliteTest", () => {
         });
     });
 
+    it("insertEntityOnConflictDoNothing", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createInsert(BOOK, "__discriminator", "name", "edition", "price", "storeId")
+                .rows(
+                    ["PaperBook", "GraphQL in Action", 3, 69.9, "2"],
+                    ["PaperBook", "Cockroach DB", 4, 69.9, "2"]
+                )
+                .onConflict("name", "edition")
+                .doNothing()
+                .returning("id")
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                insert into BOOK(
+                    TYPE,
+                    NAME,
+                    EDITION,
+                    PRICE,
+                    STORE_ID
+                )
+                values
+                    (?, ?, ?, ?, ?),
+                    (?, ?, ?, ?, ?)
+                on conflict(
+                    NAME,
+                    EDITION
+                ) do nothing
+                returning
+                    ID
+            `,
+            args: [
+                'PaperBook', 'GraphQL in Action', 3, 69.9, '2',
+                'PaperBook', 'Cockroach DB', 4, 69.9, '2'
+            ],
+            purpose: "insert"
+        });
+        expect(result).toEqual({
+            "affectedRowCount":1,
+            "rows": [102]
+        });
+    });
+
+    it("insertAssociationOnConflictDoFakeUpdate", async () => {
+        const result = await sqlClient.execute(async() => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createInsert(dsl.associationModel(BOOK, "authors"), "sourceId", "targetId")
+                .using(ctx => 
+                    ctx.source(LEARNING_LINK, (q, link) => {
+                        return q.select({
+                            sourceId: link.studentId,
+                            targetId: link.courseId
+                        })
+                    })
+                )
+                .onConflictAll()
+                .doFakeUpdate()
+                .returning("sourceId", "targetId")
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                insert into book_author_mapping(
+                    book_id,
+                    author_id
+                )
+                select 
+                    tb_1_.STUDENT_ID,
+                    tb_1_.COURSE_ID
+                from LEARNING_LINK tb_1_
+                where 1 = 1
+                on conflict(
+                    book_id,
+                    author_id
+                ) do update set /* fake update */ book_id = excluded.book_id
+                returning
+                    book_id,
+                    author_id
+            `,
+            args: [],
+            purpose: "insert"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 8,
+            rows: [
+                [ 1, 2 ], [ 1, 3 ],
+                [ 2, 1 ], [ 2, 4 ],
+                [ 3, 2 ], [ 3, 3 ],
+                [ 4, 1 ], [ 4, 4 ]
+            ]
+        });
+    });
+
     it("insertAssociationOnConflictDoNothing", async () => {
         const result = await sqlClient.execute(async() => {
             setRollbackOnly(sqlClient);
@@ -457,6 +514,36 @@ describe("InsertSqliteTest", () => {
                 .returning("sourceId", "targetId")
                 .execute();
         });
-        sqlRecord.log();
+        sqlRecord.assert({
+            sql: `
+                insert into book_author_mapping(
+                    book_id,
+                    author_id
+                )
+                select 
+                    tb_1_.STUDENT_ID,
+                    tb_1_.COURSE_ID
+                from LEARNING_LINK tb_1_
+                where 1 = 1
+                on conflict(
+                    book_id,
+                    author_id
+                ) do nothing
+                returning
+                    book_id,
+                    author_id
+            `,
+            args: [],
+            purpose: "insert"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 5,
+            rows: [ 
+                [ 1, 3 ], 
+                [ 2, 4 ], 
+                [ 3, 3 ], 
+                [ 4, 1 ], [ 4, 4 ] 
+            ]
+        });
     });
 });

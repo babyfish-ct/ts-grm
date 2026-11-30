@@ -240,6 +240,23 @@ class OnConflictUpdateImpl<
         );
     }
 
+    doFakeUpdate(): Insert<TModel> {
+        const conflict: spi.InsertConflict = {
+            props: this._conflictProps,
+            bindings: [],
+            targetTable: undefined,
+            sourceTable: this._insertImpl.entity.table(undefined).__lock("excluded", Array.from(this._keys))
+        };
+        return new InsertImpl<TModel>(
+            this._insertImpl.sqlClient, 
+            this._insertImpl.model, 
+            this._insertImpl.source, 
+            this._insertImpl.bindings, 
+            this._insertImpl.sourceTable, 
+            conflict
+        );
+    }
+
     doUpdate(
         fn: (ctx: OnConflictEntityUpdateContext<TModel, TKeys, TUpdatableKeys>) => void
     ): Insert<TModel> {

@@ -297,20 +297,18 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 }
             }
             const bindings = insert.conflict.bindings;
-            if (bindings == null || bindings.length === 0) {
-                if (insert.returnedProps == null) {
+            if (bindings == null) {
                     this._compositeStack.current.add(" do nothing");
-                } else {
-                    const prop = fakeUpdatedProp(insert.conflict.props);
-                    this._compositeStack.current
-                        .add(" do update set /* fake update */ ")
-                        .add((prop.toStorage(this._strategy) as spi.Column).name)
-                        .add(" = ");
-                    const expr = insert.conflict.sourceTable instanceof spi.AbstractEntityTable
-                        ? (insert.conflict.sourceTable.__expression(prop as spi.EntityProp))
-                        : (insert.conflict.sourceTable as spi.AbstractAssociationTable).__expression(prop as spi.AssociationProp);
-                    (expr as any as spi.Node).accept(this);
-                }
+            } else if (bindings.length === 0) {
+                const prop = fakeUpdatedProp(insert.conflict.props);
+                this._compositeStack.current
+                    .add(" do update set /* fake update */ ")
+                    .add((prop.toStorage(this._strategy) as spi.Column).name)
+                    .add(" = ");
+                const expr = insert.conflict.sourceTable instanceof spi.AbstractEntityTable
+                    ? (insert.conflict.sourceTable.__expression(prop as spi.EntityProp))
+                    : (insert.conflict.sourceTable as spi.AbstractAssociationTable).__expression(prop as spi.AssociationProp);
+                (expr as any as spi.Node).accept(this);
             } else {
                 this._compositeStack.current.add(" do update set");
                 using _9 = this._compositeStack.with(new Scope("COMMA"));

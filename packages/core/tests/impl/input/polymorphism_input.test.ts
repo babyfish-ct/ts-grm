@@ -1,4 +1,4 @@
-import { dto, TypeOf } from "@/index";
+import { __AllModelMembers, dto, TypeOf } from "@/index";
 import { describe, expect, it } from "vitest";
 import { BOOK, ELECTRONIC_BOOK, PAPER_BOOK, PDF_ELECTRONIC_BOOK } from "../../model/model";
 import { createInputRowCollection } from "@/impl/input/input_row_collection";

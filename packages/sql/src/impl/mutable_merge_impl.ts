@@ -256,6 +256,15 @@ class MutableMergeMatchableImpl<
                     if (prop == null) {
                         throw new err.ArgumentError(`There is no updatable key "${key as string}"`);
                     }
+                    if (entity instanceof spi.Entity && entity.tableEntity !== (prop.declaringEntity as spi.Entity).tableEntity) {
+                        throw new err.ArgumentError(
+                            `The updated property "${
+                                prop.toString()
+                            }" does not belong to "${
+                                entity.tableEntity.name
+                            }"`
+                        );
+                    }
                     const valueExpr = value instanceof spi.AbstractExpr
                         ? value
                         : dsl.literal(value) as spi.AbstractExpr<any>;
@@ -315,6 +324,15 @@ class MutableMergeUnmatchableImpl<
                     const prop = entity.expandedPropMap.get(key as string);
                     if (prop == null) {
                         throw new err.ArgumentError(`There is no updatable key "${key as string}"`);
+                    }
+                    if (entity instanceof spi.Entity && entity.tableEntity !== (prop.declaringEntity as spi.Entity).tableEntity) {
+                        throw new err.ArgumentError(
+                            `The inserted property "${
+                                prop.toString()
+                            }" does not belong to "${
+                                entity.tableEntity.name
+                            }"`
+                        );
                     }
                     const valueExpr = value instanceof spi.AbstractExpr
                         ? value

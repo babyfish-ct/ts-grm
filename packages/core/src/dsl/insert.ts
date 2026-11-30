@@ -178,6 +178,8 @@ export interface OnConflictEntityUpdate<
 > {
     doNothing(): Insert<TModel>;
 
+    doFakeUpdate(): Insert<TModel>;
+    
     doUpdate(
         fn: (ctx: OnConflictEntityUpdateContext<TModel, TKeys, TUpdatableKeys>) => void
     ): Insert<TModel>;
@@ -202,6 +204,8 @@ export interface OnConflictAssociationUpdate<
     TModel extends AnyModel | AnyAssociationModel
 > {
     doNothing(): Insert<TModel>;
+
+    doFakeUpdate(): Insert<TModel>;
 }
 
 export interface ReturnedInsert<

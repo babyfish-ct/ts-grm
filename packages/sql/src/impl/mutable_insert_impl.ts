@@ -35,7 +35,7 @@ import {
 } from "@ts-grm/core";
 import { SqlClientImplementor } from "@/sql_client";
 import { OnConflictInsertImpl } from "./insert_impl";
-import { propsOf, SourceRowImpl } from "./utils";
+import { mutatedPropsOf, SourceRowImpl } from "./utils";
 
 export class MutableInsertImpl<
     TModel extends AnyModel | AnyAssociationModel,
@@ -49,7 +49,7 @@ export class MutableInsertImpl<
         private readonly _model: TModel,
         private readonly _keys: TKeys
     ) {
-        this._props = propsOf(_model, _keys as ReadonlyArray<string>);
+        this._props = mutatedPropsOf(_model, _keys as ReadonlyArray<string>);
     }
     
     row(

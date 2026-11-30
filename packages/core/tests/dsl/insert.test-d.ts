@@ -102,12 +102,11 @@ describe("InsertTest", () => {
 
     it("insertEmbeddedScalar", async () => {
         const insert = sqlClient
-            .createInsert(PAPER_BOOK, "name", "edition", "price", "size.width", "size.height")
-            .row("YugabyteDB", 3, 59.9, 120, 80);
-        const result = await insert.returning("id", "size.width", "size.height").execute();
+            .createInsert(PAPER_BOOK, "id", "size.width", "size.height")
+            .row(100, 120, 80);
+        const result = await insert.execute();
         expectTypeOf<typeof result>().toEqualTypeOf<{
             readonly affectedRowCount: number;
-            readonly rows: ReadonlyArray<[number, number, number]>;
         }>();
     });
 
