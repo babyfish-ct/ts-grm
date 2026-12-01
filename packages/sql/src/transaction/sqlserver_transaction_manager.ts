@@ -132,7 +132,8 @@ class SqlServerExecutor implements Executor {
     ) {}
 
     async execute(sql: string): Promise<void> {
-        await this._requestable.request().query(sql);
+        console.log(sql);
+        await this._requestable.request().batch(sql);
     }
 
     async executeUpdate(

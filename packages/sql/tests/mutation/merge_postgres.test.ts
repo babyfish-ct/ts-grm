@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { newSqlRecord } from "../utils";
+import { isExternalDbTestEnabled, newSqlRecord } from "../utils";
 import { usePostgresClientWithData } from "../data_utils";
 import { BOOK, LEARNING_LINK } from "../model/model";
 import { dsl, INSERTED_FLAG } from "@ts-grm/core";
 import { setRollbackOnly } from "./utils";
 
-describe("MergePostgresTest", () => {
+describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
 
     const sqlRecord = newSqlRecord();
 
@@ -85,8 +85,8 @@ describe("MergePostgresTest", () => {
         expect(result).toEqual({ 
             affectedRowCount: 2, 
             rows: [
-                [ '101', true ], 
-                [ '12', false ] 
+                [ 101, true ], 
+                [ 12, false ] 
             ] 
         });
     });
@@ -116,6 +116,29 @@ describe("MergePostgresTest", () => {
                 )
                 .execute();
         });
-        sqlRecord.log();
+        sqlRecord.assert({
+            sql: `
+                merge into book_author_mapping tb_1_
+                using(
+                    select 
+                        tb_3_.STUDENT_ID c1,
+                        tb_3_.COURSE_ID c2
+                    from LEARNING_LINK tb_3_
+                ) tb_2_
+                on 
+                    (tb_1_.book_id, tb_1_.author_id) = (tb_2_.c1, tb_2_.c2)
+                when not matched then
+                    insert(
+                        book_id,
+                        author_id
+                    ) values(
+                        tb_2_.c1,
+                        tb_2_.c2
+                    )
+            `,
+            args: [],
+            purpose: "merge"
+        });
+        expect(result).toEqual({ affectedRowCount: 5 });
     });
 });

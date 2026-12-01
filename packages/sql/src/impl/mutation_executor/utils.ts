@@ -1,8 +1,10 @@
-import { spi, TransactionOptions } from "@ts-grm/core";
+import { INSERTED_FLAG, spi, TransactionOptions } from "@ts-grm/core";
 import { DataRow, DataRows } from "../data_row_reader";
+import { convertData } from "../data_converter";
 
 export function processMutationRows(
     rows: DataRows,
+    returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
     nullAsUndefined: boolean
 ): ReadonlyArray<any> {
     const size = rows.length;
@@ -11,13 +13,13 @@ export function processMutationRows(
     }
     const arr = rows as Array<any>;
     const nullValue = nullAsUndefined ? undefined : null;
-    if (rows[0]!.length === 1) {
+    if (returnedProps.length === 1) {
         for (let i = 0; i < size; i++) {
-            arr[i] = rows[i]![0] ?? nullValue;
-        }    
+            arr[i] = processMutationData(arr[i][0]!, returnedProps[0]!, nullValue);
+        }
     } else {
         for (let i = 0; i < size; i++) {
-            processMutationRow(arr[i], nullValue);
+            processMutationRow(arr[i]!, returnedProps, nullValue);
         }
     }
     return rows;
@@ -25,15 +27,33 @@ export function processMutationRows(
 
 function processMutationRow(
     row: DataRow,
+    returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
     nullValue: null | undefined
 ): void {
-    const span = row.length;
+    const span = returnedProps.length;
     const arr = row as Array<any>;
     for (let i = 0; i < span; i++) {
-        if (arr[i] == null) {
-            arr[i] = nullValue;
+        arr[i] = processMutationData(row[i], returnedProps[i]!, nullValue);
+    }
+}
+
+function processMutationData(
+    data: any,
+    prop: spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG,
+    nullValue: null | undefined
+): any {
+    if (data != null) {
+        if (prop === INSERTED_FLAG) {
+            data = convertData(data, spi.ExplicitDataType.BOOL);
+        } else if (prop instanceof spi.EntityProp) {
+            data = convertData(data, prop.explicitDataType);
+            const fn = prop.outputFn;
+            if (fn != null) {
+                data = fn(data);
+            }
         }
     }
+    return data ?? nullValue;
 }
 
 export const DEFAULT_TRANSACTION_OPTIONS: TransactionOptions = {

@@ -53,6 +53,10 @@ export class SqlServerDriver extends AbstractDriver {
         return false;
     }
 
+    override identityPrimaryKeySuffix(settings: spi.IdentitySettings): string {
+        return `identity(${settings.startWith}, ${settings.incrementBy}) primary key`;
+    }
+
     override quoteIdentifier(value: string): string {
         if (KEYWORDS.has(value.toLowerCase())) {
             return `[${value}]`;

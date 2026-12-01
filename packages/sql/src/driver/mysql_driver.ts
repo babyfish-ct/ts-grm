@@ -88,7 +88,11 @@ export class MySqlDriver extends AbstractDriver {
         return new MySqlNodeRender(this);
     }
 
-    get upsertStrategy(): UpsertStrategy {
+    override identityPrimaryKeySuffix(_: spi.IdentitySettings): string {
+        return "auto_increment primary key";
+    }
+
+    override get upsertStrategy(): UpsertStrategy {
         return {
             mergeInto: false,
             insertConflict: true
