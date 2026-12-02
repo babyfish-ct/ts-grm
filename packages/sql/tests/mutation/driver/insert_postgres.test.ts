@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isExternalDbTestEnabled, newSqlRecord } from "../utils";
-import { usePostgresClientWithData } from "../data_utils";
-import { setRollbackOnly } from "./utils";
-import { BOOK } from "../model/model";
+import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
+import { usePostgresClientWithData } from "../../data_utils";
+import { setRollbackOnly } from "../utils";
+import { BOOK } from "../../model/model";
 
 describe.runIf(isExternalDbTestEnabled)("InsertPostgresTest", () => {
 

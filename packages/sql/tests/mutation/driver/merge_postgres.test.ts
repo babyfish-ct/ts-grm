@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isExternalDbTestEnabled, newSqlRecord } from "../utils";
-import { usePostgresClientWithData } from "../data_utils";
-import { BOOK, LEARNING_LINK } from "../model/model";
+import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
+import { usePostgresClientWithData } from "../../data_utils";
+import { BOOK, LEARNING_LINK } from "../../model/model";
 import { dsl, INSERTED_FLAG } from "@ts-grm/core";
-import { setRollbackOnly } from "./utils";
+import { setRollbackOnly } from "../utils";
 
 describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
 

@@ -21,7 +21,7 @@ export default defineConfig({
         statements: 60,
       },
       exclude: [
-        'src/driver/*_driver.ts'
+        'src/**/driver/**'
       ],
     },
     env: {
@@ -35,7 +35,7 @@ export default defineConfig({
           globals: true,
           environment: 'node',
           include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
-          exclude: ['tests/driver/**'],
+          exclude: ['tests/**/driver/**'],
           fileParallelism: true
         },
       },
@@ -45,7 +45,7 @@ export default defineConfig({
           name: { label: 'postgres', color: 'green' },
           globals: true,
           environment: 'node',
-          include: ['tests/driver/postgres*.test.ts'],
+          include: ['tests/**/driver/**/*postgres*.test.ts'],
           fileParallelism: false,
         },
       },
@@ -55,7 +55,7 @@ export default defineConfig({
           name: { label: 'mysql', color: 'yellow' },
           globals: true,
           environment: 'node',
-          include: ['tests/driver/mysql*.test.ts'],
+          include: ['tests/**/driver/**/*mysql*.test.ts'],
           fileParallelism: false,
         },
       },
@@ -65,7 +65,7 @@ export default defineConfig({
           name: { label: 'oracle', color: 'red' },
           globals: true,
           environment: 'node',
-          include: ['tests/driver/oracle*.test.ts'],
+          include: ['tests/**/driver/**/*oracle*.test.ts'],
           fileParallelism: false,
         },
       },
@@ -75,7 +75,7 @@ export default defineConfig({
           name: { label: 'sqlserver', color: 'black' },
           globals: true,
           environment: 'node',
-          include: ['tests/driver/sqlserver*.test.ts'],
+          include: ['tests/**/driver/**/*sqlserver*.test.ts'],
           fileParallelism: false,
         },
       },
