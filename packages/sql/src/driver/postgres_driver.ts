@@ -53,7 +53,8 @@ export class PostgresDriver extends AbstractDriver {
             insertConflict: {
                 sourceAliasRequired: true,
                 insertFlagRender: ctx => ctx.text("xmax = 0"),
-                insertSourceConditionRequired: false
+                insertSourceConditionRequired: false,
+                duplicateKeyOnly: false
             },
         };
     }

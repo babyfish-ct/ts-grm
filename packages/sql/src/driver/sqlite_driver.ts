@@ -75,7 +75,8 @@ export class SqliteDriver extends AbstractDriver {
             insertConflict: {
                 sourceAliasRequired: false,
                 insertFlagRender: undefined,
-                insertSourceConditionRequired: true
+                insertSourceConditionRequired: true,
+                duplicateKeyOnly: false
             }
         };
     }

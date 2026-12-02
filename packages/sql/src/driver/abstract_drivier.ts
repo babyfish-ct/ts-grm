@@ -12,7 +12,7 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { Driver, PaginationStrategy, UpsertStrategy } from "./deriver";
+import { Driver, PaginationStrategy, ReturningStrategy, UpsertStrategy } from "./deriver";
 import { NodeRender } from "./node_render";
 import { TransactionManager } from "@/transaction/transaction_manger";
 import { KEYWORDS } from "./utils";
@@ -64,6 +64,13 @@ export abstract class AbstractDriver implements Driver {
         return {
             mergeInto: true,
             insertConflict: false
+        };
+    }
+
+    get returningStrategy(): ReturningStrategy {
+        return {
+            mode: "EXPLICIT",
+            batchSupported: true
         };
     }
 

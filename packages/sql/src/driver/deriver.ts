@@ -37,6 +37,8 @@ export interface Driver extends spi.DatabaseKeywordStrategy {
 
     readonly upsertStrategy: UpsertStrategy;
 
+    readonly returningStrategy: ReturningStrategy;
+
     readonly sourceRowsAsQuery: boolean;
 
     readonly requiresInlineConstraints: boolean;
@@ -69,7 +71,13 @@ export interface UpsertStrategy {
         readonly sourceAliasRequired: boolean;
         readonly insertFlagRender: InsertFlagRender | undefined;
         readonly insertSourceConditionRequired: boolean;
+        readonly duplicateKeyOnly: boolean;
     };
 }
 
 export type InsertFlagRender = (ctx: NodeRenderContext) => void;
+
+export interface ReturningStrategy {
+    readonly mode: "EXPLICIT" | "IMPLICIT_ID" | "OUTPUT";
+    readonly batchSupported: boolean;
+}

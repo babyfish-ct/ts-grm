@@ -25,7 +25,8 @@ import { TransactionManager } from "@/transaction/transaction_manger";
 
 // Only import types
 import type { Pool } from "mysql2/promise";
-import { UpsertStrategy } from "./deriver";
+
+import { ReturningStrategy, UpsertStrategy } from "./deriver";
 
 export class MySqlDriver extends AbstractDriver {
     
@@ -95,7 +96,19 @@ export class MySqlDriver extends AbstractDriver {
     override get upsertStrategy(): UpsertStrategy {
         return {
             mergeInto: false,
-            insertConflict: true
+            insertConflict: {
+                sourceAliasRequired: false,
+                insertFlagRender: undefined,
+                insertSourceConditionRequired: false,
+                duplicateKeyOnly: true
+            }
+        };
+    }
+
+    override get returningStrategy(): ReturningStrategy {
+        return {
+            mode: "IMPLICIT_ID",
+            batchSupported: false
         };
     }
 }

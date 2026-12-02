@@ -321,7 +321,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 }
             }
         }
-        if (insert.returnedProps != null) {
+        if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "EXPLICIT") {
             this._compositeStack.current.add("\nreturning");
             using _10 = this._compositeStack.with(new Scope("COMMA"));
             for (const returnedProp of insert.returnedProps) {

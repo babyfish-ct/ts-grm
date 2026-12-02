@@ -86,6 +86,32 @@ export class InsertImpl<
         if (keys.length < 1) {
             throw new err.ArgumentError(`The function "returning" must accept at least one key`);
         }
+        if (!this.sqlClient.driver.returningStrategy.batchSupported
+            && this.source instanceof BaseModelImpl
+        ) {
+            throw new err.ArgumentError(
+                "The returning clause is not suppported when the inserted source is base query, " + 
+                "because the current database don't support multiple returned rows"
+            );
+        }
+        if (this.sqlClient.driver.returningStrategy.mode === "IMPLICIT_ID") {
+            if (!(this.entity instanceof spi.Entity)) {
+                throw new err.ArgumentError(
+                    `The insert-statement with "returing" must be based on entity ` +
+                    `because of the limit of current database`);
+            }
+            if (!(this.entity.idProp.scalarType?.isNumeric ?? false)) {
+                throw new err.ArgumentError(
+                    `The insert-statement with "returing" must be based on entity whose id is number ` +
+                    `because of the limit of current database`);
+            }
+            if (keys.length !== 1 || keys[0] !== this.entity.idProp.name) {
+                throw new err.ArgumentError(
+                    `The insert-statement can only return the id property ${
+                        this.entity.idProp.name                            
+                    } because of the limit of current database`);
+            }
+        }
         const returnedProps = returnedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
         return new ReturnedInsertImpl<TModel, TReturnedKeys>(
             this.sqlClient, 
@@ -118,6 +144,20 @@ export class InsertImpl<
             }
         }
         return keys;
+    }
+
+    static uniqueContraintsOf(
+        entity: spi.Entity,
+        props: ReadonlyArray<spi.EntityProp>
+    ): ReadonlyArray<ReadonlyArray<spi.EntityProp>> {
+        const set = new Set(props);
+        const matchedContrains: Array<ReadonlyArray<spi.EntityProp>> = [];
+        for (const contraint of entity.uniqueConstraints) {
+            if (contraint.find(p => !set.has(p)) == null) {
+                matchedContrains.push(contraint);
+            }
+        }
+        return matchedContrains;
     }
 }
 
@@ -158,10 +198,23 @@ implements OnConflictEntityInsert<any, any>, OnConflictAssociationInsert<any> {
             if (sortArrayEq(sortedConflictArr, entity.idProp.scalarProps!.map(p => p.path).sort())) {
                 matched = true;
             } else {
-                for (const contraintProps of entity.uniqueConstraints) {
-                    if (sortArrayEq(sortedConflictArr, contraintProps.map(p => p.path).sort())) {
+                for (const contraint of entity.uniqueConstraints) {
+                    if (sortArrayEq(sortedConflictArr, contraint.map(p => p.path).sort())) {
                         matched = true;
                         break;
+                    }
+                }
+                const insertConflict = this.sqlClient.driver.upsertStrategy.insertConflict;
+                if (typeof insertConflict === "object" && insertConflict.duplicateKeyOnly) {
+                    const props = this.bindings.map(b => b instanceof spi.EntityProp ? b : (b as spi.Binding).prop as spi.EntityProp);
+                    const matchedConstraints = InsertImpl.uniqueContraintsOf(entity, props);
+                    if (matchedConstraints.length > 1) {
+                        throw new err.ArgumentError(
+                            `The insert keys contain several(${
+                                matchedConstraints.length}
+                            ) unique contraints so that duplicated key cannot be determined, ` +
+                            `the current database only support duplicate key`
+                        );
                     }
                 }
             }
@@ -312,7 +365,7 @@ class ReturnedInsertImpl<
             : spi.Entity.of(this.model as AnyModel);
     }
 
-    execute<
+    async execute<
         TNullAsUndefined extends boolean = false
     >(
         options?: {
@@ -327,17 +380,45 @@ class ReturnedInsertImpl<
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
             }>
     > {
-        return executeInsert(
+        if (!this.sqlClient.driver.returningStrategy.batchSupported) {
+            const rows = this.source as Iterable<spi.SourceRow>;
+            if (multiple(rows)) {
+                let affectedRowCount = 0;
+                const rows: Array<any> = [];
+                for (const row of rows) {
+                    const result = await this._clone([row]).execute(options);
+                    affectedRowCount += result.affectedRowCount;
+                    rows.push(...result.rows);
+                }
+                return {
+                    affectedRowCount,
+                    rows
+                };
+            }
+        }
+        return await executeInsert(
             this.sqlClient,
             this,
-            {
-                nullAsUndefined: options?.nullAsUndefined ?? false
-            }
+            {nullAsUndefined: options?.nullAsUndefined ?? false}
         ) as any;
     }
 
     accept(visitor: spi.Visitor) {
         visitor.visitInsert(this);
+    }
+
+    private _clone(
+        source: Iterable<spi.SourceRow>
+    ): ReturnedInsertImpl<TModel, TKeys> {
+        return new ReturnedInsertImpl(
+            this.sqlClient,
+            this.model,
+            source,
+            this.bindings,
+            this.sourceTable,
+            this.conflict,
+            this.returnedProps
+        );
     }
 }
 
@@ -362,4 +443,12 @@ function sortArrayEq(
         }
     }
     return true;
+}
+
+function multiple(iterable: Iterable<any>): boolean {
+    const itr = iterable[Symbol.iterator]();
+    if (itr.next().done) {
+        return false;
+    }
+    return !itr.next().done;
 }

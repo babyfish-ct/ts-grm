@@ -95,12 +95,15 @@ class MySqlExecutor implements Executor {
     async executeUpdate(
         sql: string, 
         args: ReadonlyArray<Value>,
-        purpose: Purpose
+        _: Purpose
     ): Promise<number> {
-        suppressUnused(sql);
-        suppressUnused(args);
-        suppressUnused(purpose);
-        throw new Error("UnsupportedOperationException");
+        const values = args.map(v => v.value);
+        const [result] = await this._con.query({
+            sql, 
+            values,
+            rowsAsArray: true
+        });
+        return (result as any).affectedRows;
     }
 
     async executeQuery(
