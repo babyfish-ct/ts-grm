@@ -16,6 +16,7 @@ import { NodeRender, NodeRenderContext } from "./node_render";
 import { TransactionManager } from "@/transaction/transaction_manger";
 import { FetchRangeOptions, ScalarType, spi } from "@ts-grm/core";
 import { Composite } from "@/sql/fragment";
+import { DataGetter } from "@/impl/mutation_executor/utils";
 
 export interface Driver extends spi.DatabaseKeywordStrategy {
 
@@ -80,4 +81,5 @@ export type InsertFlagRender = (ctx: NodeRenderContext) => void;
 export interface ReturningStrategy {
     readonly mode: "EXPLICIT" | "IMPLICIT_ID" | "OUTPUT";
     readonly batchSupported: boolean;
+    readonly getter: DataGetter | undefined;
 }

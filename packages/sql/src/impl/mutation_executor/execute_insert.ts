@@ -32,7 +32,12 @@ export function executeInsert(
             const rows = await sqlClient.executor.executeQuery(sql, args, { kind: "INSERT"});
             return {
                 affectedRowCount: rows.length,
-                rows: processMutationRows(rows, insert.returnedProps, options.nullAsUndefined)
+                rows: processMutationRows(
+                    rows, 
+                    insert.returnedProps, 
+                    options.nullAsUndefined, 
+                    sqlClient.driver.returningStrategy.getter
+                )
             };
         }
         const affectedRowCount = await sqlClient.executor.executeUpdate(sql, args, { kind: "INSERT" });

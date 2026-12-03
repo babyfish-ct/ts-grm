@@ -32,7 +32,12 @@ export function executeMerge(
             const rows = await sqlClient.executor.executeQuery(sql, args, { kind: "MERGE"});
             return {
                 affectedRowCount: rows.length,
-                rows: processMutationRows(rows, merge.returnedProps, options.nullAsUndefined)
+                rows: processMutationRows(
+                    rows, 
+                    merge.returnedProps, 
+                    options.nullAsUndefined, 
+                    sqlClient.driver.returningStrategy.getter
+                )
             };
         }
         const affectedRowCount = await sqlClient.executor.executeUpdate(sql, args, { kind: "MERGE" });

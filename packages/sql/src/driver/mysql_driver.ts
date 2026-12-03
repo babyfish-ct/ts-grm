@@ -12,7 +12,7 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { ScalarType, spi, TimeUnit } from "@ts-grm/core";
+import { INSERTED_FLAG, ScalarType, spi, TimeUnit } from "@ts-grm/core";
 import { AbstractNodeRender } from "./abstract_node_render";
 import { NodeRender, NodeRenderContext } from "./node_render";
 import { Precedence } from "@/sql/precedence";
@@ -108,7 +108,10 @@ export class MySqlDriver extends AbstractDriver {
     override get returningStrategy(): ReturningStrategy {
         return {
             mode: "IMPLICIT_ID",
-            batchSupported: false
+            batchSupported: false,
+            getter: (row, _, prop) => prop === INSERTED_FLAG
+                ? (row as any).inserted
+                : (row as any).insertId
         };
     }
 }

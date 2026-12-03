@@ -30,6 +30,8 @@ export function usePostgresClientWithData(sqlRecord: SqlRecord): SqlClient {
 export function useMySqlClientWithData(sqlRecord: SqlRecord): SqlClient {
     const sqlClient = useMySqlClient(sqlRecord) as SqlClientImplementor;
     initializeDatabase(sqlClient, {
+        resetter: (tableName, startWith) =>
+            `alter table ${tableName} auto_increment = ${startWith}`,
         replacements: [
             { oldRegExp: /"([^"]+)"/g, newText: "`$1`"}
         ]

@@ -70,7 +70,8 @@ export abstract class AbstractDriver implements Driver {
     get returningStrategy(): ReturningStrategy {
         return {
             mode: "EXPLICIT",
-            batchSupported: true
+            batchSupported: true,
+            getter: undefined
         };
     }
 

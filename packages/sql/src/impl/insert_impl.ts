@@ -105,11 +105,13 @@ export class InsertImpl<
                     `The insert-statement with "returing" must be based on entity whose id is number ` +
                     `because of the limit of current database`);
             }
-            if (keys.length !== 1 || keys[0] !== this.entity.idProp.name) {
-                throw new err.ArgumentError(
-                    `The insert-statement can only return the id property ${
-                        this.entity.idProp.name                            
-                    } because of the limit of current database`);
+            for (const key of keys) {
+                if (key !== this.entity.idProp.name && key !== INSERTED_FLAG) {
+                    throw new err.ArgumentError(
+                        `The insert-statement can only return the id property "${
+                            this.entity.idProp.name                            
+                        }" or INSERTED_FLAG because of the limit of current database`);
+                }
             }
         }
         const returnedProps = returnedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
@@ -381,12 +383,12 @@ class ReturnedInsertImpl<
             }>
     > {
         if (!this.sqlClient.driver.returningStrategy.batchSupported) {
-            const rows = this.source as Iterable<spi.SourceRow>;
-            if (multiple(rows)) {
+            const sourceRows = [...this.source as Iterable<spi.SourceRow>];
+            if (sourceRows.length > 1) {
                 let affectedRowCount = 0;
                 const rows: Array<any> = [];
-                for (const row of rows) {
-                    const result = await this._clone([row]).execute(options);
+                for (const sourceRow of sourceRows) {
+                    const result = await this._clone([sourceRow]).execute(options);
                     affectedRowCount += result.affectedRowCount;
                     rows.push(...result.rows);
                 }
@@ -443,12 +445,4 @@ function sortArrayEq(
         }
     }
     return true;
-}
-
-function multiple(iterable: Iterable<any>): boolean {
-    const itr = iterable[Symbol.iterator]();
-    if (itr.next().done) {
-        return false;
-    }
-    return !itr.next().done;
 }

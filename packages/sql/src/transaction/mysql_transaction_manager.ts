@@ -12,7 +12,7 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { Isolation, suppressUnused } from "@ts-grm/core";
+import { Isolation } from "@ts-grm/core";
 import { AbstractTransactionManager, TransactionContext } from "./abstract_transaction_manager";
 import { Executor, Purpose } from "./executor";
 import { DataRows } from "@/impl/data_row_reader";
@@ -98,7 +98,7 @@ class MySqlExecutor implements Executor {
         _: Purpose
     ): Promise<number> {
         const values = args.map(v => v.value);
-        const [result] = await this._con.query({
+        const [result] = await this._con.execute({
             sql, 
             values,
             rowsAsArray: true
@@ -109,9 +109,20 @@ class MySqlExecutor implements Executor {
     async executeQuery(
         sql: string, 
         args: ReadonlyArray<Value>, 
-        _: Purpose
+        purpose: Purpose
     ): Promise<DataRows> {
         const values = args.map(v => v.value);
+        if (purpose.kind === "INSERT") {
+            const [result] = await this._con.execute({
+                sql, 
+                values,
+                rowsAsArray: true
+            });
+            return [{
+                insertId: (result as any).insertId,
+                inserted: (result as any).affectedRows !== 0
+            } as any];
+        }
         const [result] = await this._con.query({
             sql, 
             values,

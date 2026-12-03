@@ -5,7 +5,8 @@ import { convertData } from "../data_converter";
 export function processMutationRows(
     rows: DataRows,
     returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
-    nullAsUndefined: boolean
+    nullAsUndefined: boolean,
+    dataGetter: DataGetter | undefined
 ): ReadonlyArray<any> {
     const size = rows.length;
     if (size === 0) {
@@ -13,13 +14,14 @@ export function processMutationRows(
     }
     const arr = rows as Array<any>;
     const nullValue = nullAsUndefined ? undefined : null;
+    const finalGetter: DataGetter = dataGetter ?? ((row, i, _) => row[i]);
     if (returnedProps.length === 1) {
         for (let i = 0; i < size; i++) {
-            arr[i] = processMutationData(arr[i][0]!, returnedProps[0]!, nullValue);
+            arr[i] = processMutationData(finalGetter(arr[i], 0, returnedProps[0]!), returnedProps[0]!, nullValue);
         }
     } else {
         for (let i = 0; i < size; i++) {
-            processMutationRow(arr[i]!, returnedProps, nullValue);
+            processMutationRow(arr[i]!, returnedProps, nullValue, finalGetter);
         }
     }
     return rows;
@@ -28,12 +30,13 @@ export function processMutationRows(
 function processMutationRow(
     row: DataRow,
     returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
-    nullValue: null | undefined
+    nullValue: null | undefined,
+    dataGetter: DataGetter
 ): void {
     const span = returnedProps.length;
     const arr = row as Array<any>;
     for (let i = 0; i < span; i++) {
-        arr[i] = processMutationData(row[i], returnedProps[i]!, nullValue);
+        arr[i] = processMutationData(dataGetter(row, i, returnedProps[i]!), returnedProps[i]!, nullValue);
     }
 }
 
@@ -55,6 +58,12 @@ function processMutationData(
     }
     return data ?? nullValue;
 }
+
+export type DataGetter = (
+    row: DataRow, 
+    index: number, 
+    prop: spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG
+) => any;
 
 export const DEFAULT_TRANSACTION_OPTIONS: TransactionOptions = {
     propagation: "MANDATORY",
