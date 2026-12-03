@@ -120,7 +120,8 @@ class MySqlExecutor implements Executor {
             });
             return [{
                 insertId: (result as any).insertId,
-                inserted: (result as any).affectedRows !== 0
+                inserted: (result as any).affectedRows == 1,
+                affectRows: (result as any).affectedRows
             } as any];
         }
         const [result] = await this._con.query({

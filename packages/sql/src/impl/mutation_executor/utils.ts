@@ -21,7 +21,7 @@ export function processMutationRows(
         }
     } else {
         for (let i = 0; i < size; i++) {
-            processMutationRow(arr[i]!, returnedProps, nullValue, finalGetter);
+            arr[i] = processMutationRow(arr[i]!, returnedProps, nullValue, finalGetter);
         }
     }
     return rows;
@@ -32,12 +32,13 @@ function processMutationRow(
     returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
     nullValue: null | undefined,
     dataGetter: DataGetter
-): void {
+): DataRow {
     const span = returnedProps.length;
-    const arr = row as Array<any>;
+    const arr = Array.isArray(row) ? row as Array<any> : [];
     for (let i = 0; i < span; i++) {
         arr[i] = processMutationData(dataGetter(row, i, returnedProps[i]!), returnedProps[i]!, nullValue);
     }
+    return arr;
 }
 
 function processMutationData(

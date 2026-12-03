@@ -53,7 +53,7 @@ describe("InsertMySqlTest", () => {
                     ["PaperBook", "Cockroach DB Guide", 1, 67.9, "2"],
                     ["PaperBook", "TiDB Guide", 1, 67.9, "2"]
                 )
-                .returning("id", INSERTED_FLAG)
+                .returning("id")
                 .execute();
         });
         sqlRecord.assert(
@@ -94,10 +94,7 @@ describe("InsertMySqlTest", () => {
         );
         expect(result).toEqual({
             affectedRowCount: 2,
-            rows: [
-                { '0': 101, '1': true, insertId: 101, inserted: true },
-                { '0': 102, '1': true, insertId: 102, inserted: true }
-            ]
+            rows: [101, 102]
         });
     });
 
@@ -140,5 +137,32 @@ describe("InsertMySqlTest", () => {
             purpose: "insert"
         });
         expect(result).toEqual({ affectedRowCount: 3 });
+    });
+
+    it("insertEntityOnConflictDoUpdateWithReturning", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createInsert(BOOK, "__discriminator", "name", "edition", "price", "storeId")
+                .rows(
+                    ["PaperBook", "GraphQL in Action", 3, 69.9, "2"],
+                    ["PaperBook", "Cockroach DB", 4, 69.9, "2"]
+                )
+                .onConflict("name", "edition")
+                .doUpdate(ctx => ctx
+                    .update("price",ctx.old.price.plus(ctx.new.price))
+                    .update("storeId", ctx.new.storeId)
+                )
+                .returning("id", INSERTED_FLAG)
+                .execute();
+        });
+        sqlRecord.log();
+        expect(result).toEqual({ 
+            affectedRowCount: 3, 
+            rows: [ 
+                [ 12, false ], 
+                [ 102, true ] 
+            ]
+        });
     });
 });
