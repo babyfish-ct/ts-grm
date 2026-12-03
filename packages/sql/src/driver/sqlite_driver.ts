@@ -76,7 +76,8 @@ export class SqliteDriver extends AbstractDriver {
                 sourceAliasRequired: false,
                 insertFlagRender: undefined,
                 insertSourceConditionRequired: true,
-                duplicateKeyOnly: false
+                duplicateKeyOnly: false,
+                excludedAlias: "excluded"
             }
         };
     }

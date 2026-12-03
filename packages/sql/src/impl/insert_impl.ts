@@ -34,7 +34,7 @@ import {
     __MutatedReturnKey
 } from "@ts-grm/core";
 import { executeInsert } from "./mutation_executor/execute_insert";
-import { returnedPropsOf } from "./utils";
+import { hasAll, returnedPropsOf } from "./utils";
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { OnConflictUpdateContextImpl } from "./on_conflict_update_context_impl";
 import { OnConflictEntityUpdateContext } from "@ts-grm/core";
@@ -150,9 +150,9 @@ export class InsertImpl<
 
     static uniqueContraintsOf(
         entity: spi.Entity,
-        props: ReadonlyArray<spi.EntityProp>
+        props: ReadonlyArray<spi.EntityProp> | ReadonlySet<spi.EntityProp>
     ): ReadonlyArray<ReadonlyArray<spi.EntityProp>> {
-        const set = new Set(props);
+        const set = props instanceof Set ? props : new Set(props);
         const matchedContrains: Array<ReadonlyArray<spi.EntityProp>> = [];
         for (const contraint of entity.uniqueConstraints) {
             if (contraint.find(p => !set.has(p)) == null) {
@@ -188,11 +188,11 @@ implements OnConflictEntityInsert<any, any>, OnConflictAssociationInsert<any> {
         const keys = this.createKeys();
         const sortedConflictArr = [...conflictKeys].sort() as ReadonlyArray<string>;
         for (let i = 0; i < sortedConflictArr.length; i++) {
-            if (!keys.delete(sortedConflictArr[i]!)) {
-                throw new err.ArgumentError(`The conflict key "${sortedConflictArr[i]}" is not belong to inserted keys`);
-            }
             if (i > 0 && sortedConflictArr[i - 1] === sortedConflictArr[i]) {
                 throw new err.ArgumentError(`Duplicated conflict key "${sortedConflictArr[i]}"`);
+            }
+            if (!keys.delete(sortedConflictArr[i]!)) {
+                throw new err.ArgumentError(`The conflict key "${sortedConflictArr[i]}" is not belong to inserted keys`);
             }
         }
         if (entity instanceof spi.Entity) {
@@ -208,14 +208,27 @@ implements OnConflictEntityInsert<any, any>, OnConflictAssociationInsert<any> {
                 }
                 const insertConflict = this.sqlClient.driver.upsertStrategy.insertConflict;
                 if (typeof insertConflict === "object" && insertConflict.duplicateKeyOnly) {
-                    const props = this.bindings.map(b => b instanceof spi.EntityProp ? b : (b as spi.Binding).prop as spi.EntityProp);
+                    const props = new Set(
+                        this.bindings.map(b => 
+                            b instanceof spi.EntityProp 
+                                ? b 
+                                : (b as spi.Binding).prop as spi.EntityProp
+                            )
+                    );
+                    if (hasAll(props, entity.idProp.scalarProps!)) {
+                        throw new err.ArgumentError(
+                            `The conflict keys must be id property keys ` +
+                            `when the id keys are contained by inserted keys ` +
+                            `because the current database only support duplicate key`
+                        );
+                    }
                     const matchedConstraints = InsertImpl.uniqueContraintsOf(entity, props);
                     if (matchedConstraints.length > 1) {
                         throw new err.ArgumentError(
                             `The insert keys contain several(${
                                 matchedConstraints.length}
-                            ) unique contraints so that duplicated key cannot be determined, ` +
-                            `the current database only support duplicate key`
+                            ) unique contraints so that duplicated key cannot be determined ` +
+                            `because the current database only support duplicate key`
                         );
                     }
                 }
@@ -272,18 +285,28 @@ class OnConflictUpdateImpl<
     TUpdatableKeys extends keyof __MutatedMembers<TModel>
 > implements OnConflictEntityUpdate<TModel, TKeys, TUpdatableKeys>, OnConflictAssociationUpdate<TModel> {
 
+    private readonly _excludedAlias: string;
+
     constructor(
         private readonly _insertImpl: OnConflictInsertImpl<TModel, AtLeastOne<TKeys>>,
         private readonly _conflictProps: ReadonlyArray<spi.EntityProp> | ReadonlyArray<spi.AssociationProp>,
         private readonly _keys: ReadonlySet<string>
-    ) {}
+    ) {
+        const insertConflict = this._insertImpl.sqlClient.driver.upsertStrategy.insertConflict;
+        this._excludedAlias = typeof insertConflict === "object"
+            ? insertConflict.excludedAlias
+            : "excluded";
+    }
 
     doNothing(): Insert<TModel> {
         const conflict: spi.InsertConflict = {
             props: this._conflictProps,
             bindings: undefined,
             targetTable: undefined,
-            sourceTable: this._insertImpl.entity.table(undefined).__lock("excluded", Array.from(this._keys))
+            sourceTable: this._insertImpl.entity.table(undefined).__lock(
+                this._excludedAlias, 
+                Array.from(this._keys)
+            )
         };
         return new InsertImpl<TModel>(
             this._insertImpl.sqlClient, 
@@ -300,7 +323,9 @@ class OnConflictUpdateImpl<
             props: this._conflictProps,
             bindings: [],
             targetTable: undefined,
-            sourceTable: this._insertImpl.entity.table(undefined).__lock("excluded", Array.from(this._keys))
+            sourceTable: this._insertImpl.entity.table(undefined).__lock(
+                this._excludedAlias, Array.from(this._keys)
+            )
         };
         return new InsertImpl<TModel>(
             this._insertImpl.sqlClient, 
@@ -316,7 +341,10 @@ class OnConflictUpdateImpl<
         fn: (ctx: OnConflictEntityUpdateContext<TModel, TKeys, TUpdatableKeys>) => void
     ): Insert<TModel> {
         const targetTable = this._insertImpl.entity.table(undefined).__lock("", Array.from(this._keys));
-        const sourceTable = this._insertImpl.entity.table(undefined).__lock("excluded", Array.from(this._keys));
+        const sourceTable = this._insertImpl.entity.table(undefined).__lock(
+            this._excludedAlias, 
+            Array.from(this._keys)
+        );
         const ctx = new OnConflictUpdateContextImpl<TModel, TKeys, TUpdatableKeys>(
             this._insertImpl.entity,
             targetTable,

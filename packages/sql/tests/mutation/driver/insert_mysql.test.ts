@@ -100,4 +100,45 @@ describe("InsertMySqlTest", () => {
             ]
         });
     });
+
+    it("insertEntityOnConflictDoUpdate", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createInsert(BOOK, "__discriminator", "name", "edition", "price", "storeId")
+                .rows(
+                    ["PaperBook", "GraphQL in Action", 3, 69.9, "2"],
+                    ["PaperBook", "Cockroach DB", 4, 69.9, "2"]
+                )
+                .onConflict("name", "edition")
+                .doUpdate(ctx => ctx
+                    .update("price",ctx.old.price.plus(ctx.new.price))
+                    .update("storeId", ctx.new.storeId)
+                )
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                insert into BOOK(
+                    TYPE,
+                    NAME,
+                    EDITION,
+                    PRICE,
+                    STORE_ID
+                )
+                values
+                    (?, ?, ?, ?, ?),
+                    (?, ?, ?, ?, ?)
+                on duplicate key update 
+                    PRICE = PRICE + values(PRICE),
+                    STORE_ID = values(STORE_ID)
+            `,
+            args: [
+                'PaperBook', 'GraphQL in Action', 3, 69.9, '2',
+                'PaperBook', 'Cockroach DB', 4, 69.9, '2'
+            ],
+            purpose: "insert"
+        });
+        expect(result).toEqual({ affectedRowCount: 3 });
+    });
 });

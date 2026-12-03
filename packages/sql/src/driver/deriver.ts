@@ -73,6 +73,7 @@ export interface UpsertStrategy {
         readonly insertFlagRender: InsertFlagRender | undefined;
         readonly insertSourceConditionRequired: boolean;
         readonly duplicateKeyOnly: boolean;
+        readonly excludedAlias: string;
     };
 }
 

@@ -294,10 +294,14 @@ export class Column extends Fragment {
 
     into(builder: SqlBuilder): void {
         const alias = this.table.alias;
-        if (alias !== "") {
-            builder.sql(alias).sql(".");
+        if (alias.startsWith("f:")) {
+            const fnName = alias.substring(2);
+            builder.sql(fnName).sql("(").sql(this._alias).sql(")");
+        } else if (alias !== "") {
+            builder.sql(alias).sql(".").sql(this._alias);
+        } else {
+            builder.sql(this._alias);
         }
-        builder.sql(this._alias);
     }
 }
 

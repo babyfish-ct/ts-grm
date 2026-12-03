@@ -31,7 +31,8 @@ export class Postgres17Driver extends PostgresDriver {
                 sourceAliasRequired: true,
                 insertFlagRender: ctx => ctx.text("xmax = 0"),
                 insertSourceConditionRequired: false,
-                duplicateKeyOnly: false
+                duplicateKeyOnly: false,
+                excludedAlias: "excluded"
             },
         };
     }

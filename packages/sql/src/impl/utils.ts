@@ -147,3 +147,15 @@ export class SourceRowImpl implements spi.SourceRow {
         return this._data[col];
     }
 }
+
+export function hasAll<E>(
+    set: ReadonlySet<E>, 
+    elements: Iterable<E>
+): boolean {
+    for (const element of elements) {
+        if (!set.has(element)) {
+            return false;
+        }
+    }
+    return true;
+}

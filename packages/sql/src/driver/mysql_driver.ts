@@ -100,7 +100,8 @@ export class MySqlDriver extends AbstractDriver {
                 sourceAliasRequired: false,
                 insertFlagRender: undefined,
                 insertSourceConditionRequired: false,
-                duplicateKeyOnly: true
+                duplicateKeyOnly: true,
+                excludedAlias: "f:values"
             }
         };
     }

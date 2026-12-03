@@ -226,6 +226,10 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
     }
 
     private _visitInsert(insert: spi.InsertContract): void {
+        
+        const insertConflict = this.sqlClient.driver.upsertStrategy.insertConflict;
+        const duplicatedKey = typeof insertConflict === "object" && insertConflict.duplicateKeyOnly;
+
         using _1 = this._precedenceStack.with(Precedence.ROOT);
         using _2 = this._compositeStack.with(new Composite());
         if (insert.kind === "BY_BASE_MODEL") {
@@ -286,9 +290,11 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             const props = insert.bindings as ReadonlyArray<spi.EntityProp | spi.AssociationProp>;
             this._nodeRender.renderSourceRows(insert.source as Iterable<spi.SourceRow>, props, this.sqlClient, this._nodeRenderContext);
         }
-        if (insert.conflict != null) {
-            this._compositeStack.current.add("\non conflict");
-            {
+        if (insert.conflict != null && !(duplicatedKey && insert.conflict.bindings == null)) {            
+            if (duplicatedKey) {
+                this._compositeStack.current.add("\non duplicate key");
+            } else {
+                this._compositeStack.current.add("\non conflict");
                 using _8 = this._compositeStack.with(new Scope("VALUES"));
                 for (const prop of insert.conflict.props) {
                     this._compositeStack.current.separator();
@@ -298,11 +304,12 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             }
             const bindings = insert.conflict.bindings;
             if (bindings == null) {
-                    this._compositeStack.current.add(" do nothing");
+                this._compositeStack.current.add(" do nothing");
             } else if (bindings.length === 0) {
                 const prop = fakeUpdatedProp(insert.conflict.props);
                 this._compositeStack.current
-                    .add(" do update set /* fake update */ ")
+                    .add(duplicatedKey ? " update " : " do update set")
+                    .add(" /* fake update */ ")
                     .add((prop.toStorage(this._strategy) as spi.Column).name)
                     .add(" = ");
                 const expr = insert.conflict.sourceTable instanceof spi.AbstractEntityTable
@@ -310,7 +317,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                     : (insert.conflict.sourceTable as spi.AbstractAssociationTable).__expression(prop as spi.AssociationProp);
                 (expr as any as spi.Node).accept(this);
             } else {
-                this._compositeStack.current.add(" do update set");
+                this._compositeStack.current.add(duplicatedKey ? " update " : " do update set");
                 using _9 = this._compositeStack.with(new Scope("COMMA"));
                 for (const binding of bindings) {
                     this._compositeStack.current
@@ -327,7 +334,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             for (const returnedProp of insert.returnedProps) {
                 this._compositeStack.current.separator();
                 if (returnedProp === INSERTED_FLAG) {
-                    (this.sqlClient.driver.upsertStrategy.insertConflict as any).insertFlagRender!(this._nodeRenderContext);
+                    (insertConflict as any).insertFlagRender!(this._nodeRenderContext);
                 } else {
                     this._compositeStack.current.add((returnedProp.toStorage(this._strategy) as spi.Column).name);
                 }
