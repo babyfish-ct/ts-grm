@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { newSqlRecord } from "../../utils";
+import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
 import { useMySqlClientWithData } from "../../data_utils";
 import { setRollbackOnly } from "../utils";
 import { BOOK } from "../../model/model";
 
-describe("InsertMySqlTest", () => {
+describe.runIf(isExternalDbTestEnabled)("InsertMySqlTest", () => {
 
     const sqlRecord = newSqlRecord();
 

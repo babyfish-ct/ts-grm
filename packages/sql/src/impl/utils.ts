@@ -140,11 +140,11 @@ export function returnedPropsOf(
 export class SourceRowImpl implements spi.SourceRow {
 
     constructor(
-        private readonly _data: ReadonlyArray<any>
+        readonly data: ReadonlyArray<any>
     ) {}
 
     get(col: number): any {
-        return this._data[col];
+        return this.data[col];
     }
 }
 

@@ -23,7 +23,9 @@ import { SqlServerPool, SqlServerTransactionManager } from "@/transaction/sqlser
 import { MetadataError } from "@/error/metadata_error";
 import { KEYWORDS, projectionScope } from "./utils";
 import { Composite, Statement, RootOrderByClause, RootProjectionCaluse, RootQueryWrapper, Scope, Value, valueOf } from "@/sql/fragment";
-import { PaginationStrategy, PaginationTransformer } from "./deriver";
+import { PaginationStrategy, PaginationTransformer, ReturningStrategy, UpsertStrategy } from "./deriver";
+import { SqlClientImplementor } from "@/sql_client";
+import { SourceRowImpl } from "@/impl/utils";
 
 export class SqlServerDriver extends AbstractDriver {
 
@@ -62,6 +64,23 @@ export class SqlServerDriver extends AbstractDriver {
             return `[${value}]`;
         }
         return value;
+    }
+
+    override get upsertStrategy(): UpsertStrategy {
+        return {
+            mergeInto: true,
+            insertConflict: false
+        };
+    }
+
+    override get returningStrategy(): ReturningStrategy {
+        return {
+            mode: "OUTPUT",
+            batchSupported: true,
+            insertedFlagSupported: false,
+            getter: undefined,
+            prefix: "inserted"
+        };
     }
 
     override typeName(scalarType: ScalarType<any>): string {
@@ -241,6 +260,42 @@ export class SqlServerNodeRender extends AbstractNodeRender {
         ctx.render(expr.valueExpr);
         ctx.separator();
         ctx.render(expr.expr);
+    }
+
+    renderSourceRows(
+        rows: Iterable<spi.SourceRow>,
+        props: ReadonlyArray<spi.EntityProp | spi.AssociationProp>,
+        sqlClient: SqlClientImplementor,
+        ctx: NodeRenderContext
+    ): void {
+        const span = props.length;
+        const items = [];
+        for (const row of rows) {
+            if (row instanceof SourceRowImpl) {
+                items.push(row.data);
+            } else {
+                const item = [];
+                for (let i = 0; i < span; i++) {
+                    item.push(row.get(i));
+                }
+                items.push(item);
+            }
+        }
+        ctx.text("\nselect * from openjson(");
+        ctx.render(new Value(JSON.stringify(items)));
+        ctx.text(")\nwith");
+        using _ = ctx.withComposite(new Scope("VALUES"));
+        const strategy = sqlClient.strategy;
+        const driver = sqlClient.driver;
+        for (let i = 0; i < props.length; i++) {
+            const prop = props[i]!;
+            ctx.separator();
+            const column = prop.toStorage(strategy) as spi.Column;
+            ctx.text(column.name);
+            ctx.text(" ");
+            ctx.text(driver.typeName(prop.scalarType!));
+            ctx.text(` '$[${i}]'`);
+        }
     }
 }
 

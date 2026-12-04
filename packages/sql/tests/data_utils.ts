@@ -74,6 +74,8 @@ export function useSqlServerClientWithData(
 ): SqlClient {
     const sqlClient = useSqlServerClient(sqlRecord) as SqlClientImplementor;
     initializeDatabase(sqlClient, { 
+        resetter: (tableName, startWith) =>
+            `dbcc checkident ('dbo.${tableName}', reseed, ${startWith - 1})`,
         replacements: [{
             oldRegExp: /true/g, newText: "1"}, 
             { oldRegExp: /false/g, newText: "0"}
@@ -89,6 +91,8 @@ export function useSqlServer2012ClientWithData(
 ): SqlClient {
     const sqlClient = useSqlServer2012Client(sqlRecord) as SqlClientImplementor;
     initializeDatabase(sqlClient, { 
+        resetter: (tableName, startWith) =>
+            `dbcc checkident ('dbo.${tableName}', reseed, ${startWith - 1})`,
         replacements: [{
             oldRegExp: /true/g, newText: "1"}, 
             { oldRegExp: /false/g, newText: "0"}

@@ -118,7 +118,8 @@ export class MySqlDriver extends AbstractDriver {
             mode: "IMPLICIT_ID",
             batchSupported: false,
             insertedFlagSupported: false,
-            getter: (row, _1, _2) => (row as any).insertId
+            getter: (row, _1, _2) => (row as any).insertId,
+            prefix: undefined
         };
     }
 }

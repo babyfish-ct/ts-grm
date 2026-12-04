@@ -290,6 +290,19 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 this._compositeStack.current.add(columnName);
             }
         }
+        if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "OUTPUT") {
+            this._compositeStack.current.add("\noutput");
+            const prefix = this.sqlClient.driver.returningStrategy.prefix;
+            const realPrefix = prefix != null ? `${prefix}.` : "";
+            using _6 = this._compositeStack.with(new Scope("COMMA"));
+            for (const returnedProp of insert.returnedProps) {
+                if (returnedProp === INSERTED_FLAG) {
+                    continue;
+                }
+                this._compositeStack.current.separator();
+                this._compositeStack.current.add(realPrefix).add((returnedProp.toStorage(this._strategy) as spi.Column).name);
+            }
+        }
         if (insert.kind === "BY_BASE_MODEL") {
             this._compositeStack.current.add("\n");
             const baseModel = insert.source as spi.BaseModelImplementor<any>;
@@ -308,7 +321,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 this._compositeStack.current.add("\non duplicate key");
             } else {
                 this._compositeStack.current.add("\non conflict");
-                using _8 = this._compositeStack.with(new Scope("VALUES"));
+                using _9 = this._compositeStack.with(new Scope("VALUES"));
                 for (const prop of insert.conflict.props) {
                     this._compositeStack.current.separator();
                     const columnName = (prop.toStorage(this._strategy) as spi.Column).name;
@@ -336,7 +349,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 }
             } else {
                 this._compositeStack.current.add(duplicatedKey ? " update " : " do update set");
-                using _9 = this._compositeStack.with(new Scope("COMMA"));
+                using _10 = this._compositeStack.with(new Scope("COMMA"));
                 if (extraUpdateIdRender != null && insert.returnedProps != null) {
                     extraUpdateIdRender(insert.entity as spi.Entity, this._strategy, this._nodeRenderContext);
                 }
@@ -351,13 +364,15 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "EXPLICIT") {
             this._compositeStack.current.add("\nreturning");
-            using _10 = this._compositeStack.with(new Scope("COMMA"));
+            using _11 = this._compositeStack.with(new Scope("COMMA"));
+            const prefix = this.sqlClient.driver.returningStrategy.prefix;
+            const realPrefix = prefix != null ? `${prefix}.` : "";
             for (const returnedProp of insert.returnedProps) {
                 this._compositeStack.current.separator();
                 if (returnedProp === INSERTED_FLAG) {
                     (insertConflict as any).insertFlagRender!(this._nodeRenderContext);
                 } else {
-                    this._compositeStack.current.add((returnedProp.toStorage(this._strategy) as spi.Column).name);
+                    this._compositeStack.current.add(realPrefix).add((returnedProp.toStorage(this._strategy) as spi.Column).name);
                 }
             }
         }

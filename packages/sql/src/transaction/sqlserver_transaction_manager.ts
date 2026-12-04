@@ -138,12 +138,30 @@ class SqlServerExecutor implements Executor {
     async executeUpdate(
         sql: string, 
         args: ReadonlyArray<Value>,
-        purpose: Purpose
+        _: Purpose
     ): Promise<number> {
-        suppressUnused(sql);
-        suppressUnused(args);
-        suppressUnused(purpose);
-        throw new Error("UnsupportedOperationException");
+        const runtime = await mssqlRuntime();
+        const request = this._requestable.request();
+        request.arrayRowMode = true;
+        for (let i = 0; i < args.length; i++) {
+            if (args[i]!.type == null) {
+                request.input(`p${i + 1}`, args[i]!.value);
+            } else {
+                switch (args[i]!.type?.kind) {
+                    case "I32":
+                        request.input(`p${i + 1}`, runtime.int, args[i]!.value);
+                        break;
+                    case "I64":
+                        request.input(`p${i + 1}`, runtime.bigInt, args[i]!.value);
+                        break;
+                    default:
+                        request.input(`p${i + 1}`, args[i]!.value);
+                        break;
+                }
+            }
+        }
+        const result = await request.query(sql);
+        return result.rowsAffected[0]!;
     }
 
     async executeQuery(
@@ -215,7 +233,7 @@ async function mssqlRuntime(): Promise<MssqlRuntime> {
             repeatableRead: mssql.ISOLATION_LEVEL.REPEATABLE_READ,
             serializeable: mssql.ISOLATION_LEVEL.SERIALIZABLE,
             connect: mssql.connect,
-            createTransaction: con => new mssql.Transaction(con)
+            createTransaction: con => new mssql.Transaction(con),
         };
     }
     return runtime;

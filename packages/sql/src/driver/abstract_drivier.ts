@@ -72,7 +72,8 @@ export abstract class AbstractDriver implements Driver {
             mode: "EXPLICIT",
             batchSupported: true,
             insertedFlagSupported: true,
-            getter: undefined
+            getter: undefined,
+            prefix: undefined
         };
     }
 

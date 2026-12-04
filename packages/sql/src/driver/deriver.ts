@@ -93,4 +93,5 @@ export interface ReturningStrategy {
     readonly batchSupported: boolean;
     readonly insertedFlagSupported: boolean;
     readonly getter: DataGetter | undefined;
+    readonly prefix: string | undefined;
 }
