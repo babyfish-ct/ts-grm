@@ -216,6 +216,15 @@ implements BaseQuery<TProjection>, spi.MergedQueryContract, spi.BaseQueryContrac
         return this.queries[0]!.projection;
     }
 
+    contains(query: spi.AtomQueryContract): boolean {
+        for (const item of this.queries) {
+            if ((item as any as spi.BaseQueryContract).contains(query)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     accept(visitor: spi.Visitor): void {
         visitor.visitMergedQuery(this);
     }
