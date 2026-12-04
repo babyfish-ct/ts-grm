@@ -99,6 +99,13 @@ export class MySqlDriver extends AbstractDriver {
             insertConflict: {
                 sourceAliasRequired: false,
                 insertFlagRender: undefined,
+                extraUpdateIdRender: (entity, strategy, ctx) => {
+                    const column = entity.idProp.toStorage(strategy) as spi.Column;
+                    ctx.text(column.name);
+                    ctx.text(" = last_insert_id(");
+                    ctx.text(column.name);
+                    ctx.text(")");
+                },
                 insertSourceConditionRequired: false,
                 duplicateKeyOnly: true,
                 excludedAlias: "f:values"
@@ -110,9 +117,8 @@ export class MySqlDriver extends AbstractDriver {
         return {
             mode: "IMPLICIT_ID",
             batchSupported: false,
-            getter: (row, _, prop) => prop === INSERTED_FLAG
-                ? (row as any).inserted
-                : (row as any).insertId
+            insertedFlagSupported: false,
+            getter: (row, _1, _2) => (row as any).insertId
         };
     }
 }

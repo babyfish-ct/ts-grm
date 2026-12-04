@@ -32,7 +32,7 @@ export function executeInsert(
             const rows = await sqlClient.executor.executeQuery(sql, args, { kind: "INSERT"});
             return {
                 affectedRowCount: rows.length === 1
-                    ? (rows[0] as any).affectRows ?? 1
+                    ? (rows[0] as any).affectedRowCount ?? 1
                     : rows.length,
                 rows: processMutationRows(
                     rows, 

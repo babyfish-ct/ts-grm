@@ -71,16 +71,26 @@ export interface UpsertStrategy {
     readonly insertConflict: boolean | {
         readonly sourceAliasRequired: boolean;
         readonly insertFlagRender: InsertFlagRender | undefined;
+        readonly extraUpdateIdRender: InsertConflictExtraUpdateRender | undefined;
         readonly insertSourceConditionRequired: boolean;
         readonly duplicateKeyOnly: boolean;
         readonly excludedAlias: string;
     };
 }
 
-export type InsertFlagRender = (ctx: NodeRenderContext) => void;
+export type InsertFlagRender = 
+    (ctx: NodeRenderContext) => void;
+
+export type InsertConflictExtraUpdateRender = 
+    (
+        entity: spi.Entity, 
+        strategy: spi.DatabaseStrategy, 
+        ctx: NodeRenderContext
+    ) => void;
 
 export interface ReturningStrategy {
     readonly mode: "EXPLICIT" | "IMPLICIT_ID" | "OUTPUT";
     readonly batchSupported: boolean;
+    readonly insertedFlagSupported: boolean;
     readonly getter: DataGetter | undefined;
 }

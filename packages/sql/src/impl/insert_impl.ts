@@ -86,6 +86,13 @@ export class InsertImpl<
         if (keys.length < 1) {
             throw new err.ArgumentError(`The function "returning" must accept at least one key`);
         }
+        if (!this.sqlClient.driver.returningStrategy.insertedFlagSupported 
+            && keys.find(key => key === INSERTED_FLAG) != null
+        ) {
+            throw new err.ArgumentError(
+                `The returning clause cannot be INSERTED_FLAG because the current database does not support`
+            );
+        }
         if (!this.sqlClient.driver.returningStrategy.batchSupported
             && this.source instanceof BaseModelImpl
         ) {
@@ -417,8 +424,10 @@ class ReturnedInsertImpl<
                 const rows: Array<any> = [];
                 for (const sourceRow of sourceRows) {
                     const result = await this._clone([sourceRow]).execute(options);
-                    affectedRowCount += result.affectedRowCount;
-                    rows.push(...result.rows);
+                    if (result.affectedRowCount !== 0) {
+                        affectedRowCount += result.affectedRowCount;
+                        rows.push(...result.rows);
+                    }
                 }
                 return {
                     affectedRowCount,
