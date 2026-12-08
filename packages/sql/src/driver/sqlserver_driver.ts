@@ -23,7 +23,7 @@ import { SqlServerPool, SqlServerTransactionManager } from "@/transaction/sqlser
 import { MetadataError } from "@/error/metadata_error";
 import { KEYWORDS, projectionScope } from "./utils";
 import { Composite, Statement, RootOrderByClause, RootProjectionCaluse, RootQueryWrapper, Scope, Value, valueOf } from "@/sql/fragment";
-import { PaginationStrategy, PaginationTransformer, ReturningStrategy, UpsertStrategy } from "./deriver";
+import { PaginationStrategy, PaginationTransformer, ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
 import { SqlClientImplementor } from "@/sql_client";
 import { SourceRowImpl } from "@/impl/utils";
 
@@ -80,6 +80,14 @@ export class SqlServerDriver extends AbstractDriver {
             insertedFlagSupported: false,
             getter: undefined,
             prefix: "inserted"
+        };
+    }
+
+    override get updateStrategy(): UpdateStrategy {
+        return {
+            multipleTableMode: "FROM",
+            rootTableUnderFrom: true,
+            unqualifiedRootTable: false
         };
     }
 

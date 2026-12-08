@@ -107,6 +107,16 @@ export class PreVisitor extends spi.AbstractVisitor {
         super.visitMerge(merge);
     }
 
+    visitUpdate(update: spi.UpdateContract): void {
+        for (const table of update.tables) {
+            this._toRealTable(table);
+        }
+        const wherePred = update.wherePred;
+        if (wherePred != null) {
+            wherePred.accept(this);
+        }
+    }
+
     visitPropExpr(expr: spi.PropExprContract): void {
         if (expr.table.__isPrev) {
             return;

@@ -99,10 +99,20 @@ export interface SqlClient {
     ): MutableMerge<TModel>;
 
     createUpdate<
-        TModel extends AnyModel | AnyAssociationModel
+        const TModels extends readonly[
+            AnyModel | AnyAssociationModel,
+            ...ReadonlyArray<AnyModel | AnyAssociationModel | BaseModel<any>>
+        ]
     >(
-        model: TModel,
-        fn: (u: MutableUpdate<TModel>, table: Table<TModel, "ARBITRARY">) => void
+        ...args: [
+            ...symbols: TModels,
+            fn: (
+                q: MutableUpdate<TModels[0]>,
+                ...tables: {
+                    [K in keyof TModels]: Table<TModels[K]>
+                } extends infer T ? T extends any[] ? T : never : never
+            ) => void
+        ]
     ): Update;
 
     createDelete<

@@ -255,7 +255,7 @@ class SqlRecordImpl implements SqlRecord {
     assert(
         ...statements: ReadonlyArray<StatementRecord>
     ): void {
-        expect(this._statements.length, "Statment Count").toEqual(statements.length);
+        expect(this._statements.length, "Statement Count").toEqual(statements.length);
         for (let i = 0; i < statements.length; i++) {
             expect(this._statements[i]!.sql, `The sql of statments[${i}]`)
                 .toEqual(normalizeCode(statements[i]!.sql));
@@ -327,6 +327,8 @@ function purposeString(purpose: Purpose): string {
             return "insert";
         case "MERGE":
             return "merge";
+        case "UPDATE":
+            return "update";
     }
 }
 

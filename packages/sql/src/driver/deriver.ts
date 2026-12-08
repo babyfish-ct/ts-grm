@@ -40,6 +40,8 @@ export interface Driver extends spi.DatabaseKeywordStrategy {
 
     readonly returningStrategy: ReturningStrategy;
 
+    readonly updateStrategy: UpdateStrategy;
+
     readonly sourceRowsAsQuery: boolean;
 
     readonly requiresInlineConstraints: boolean;
@@ -94,4 +96,10 @@ export interface ReturningStrategy {
     readonly insertedFlagSupported: boolean;
     readonly getter: DataGetter | undefined;
     readonly prefix: string | undefined;
+}
+
+export interface UpdateStrategy {
+    readonly multipleTableMode: "FROM" | "JOIN" | "NONE";
+    readonly rootTableUnderFrom: boolean;
+    readonly unqualifiedRootTable: boolean;
 }

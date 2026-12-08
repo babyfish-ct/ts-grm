@@ -14,11 +14,10 @@
 
 import { AnyAssociationModel, AnyModel, BaseModel, err, INSERTED_FLAG, spi } from "@ts-grm/core";
 import { BaseModelImpl } from "./abstract_base_query_impl";
-import en from "zod/v4/locales/en.cjs";
 
 export function toTables(
     args: ReadonlyArray<any>
-): ReadonlyArray<spi.AbstractTable> {
+): Array<spi.AbstractTable> {
     const tables: Array<spi.AbstractTable> = [];
     for (let i = 0; i < args.length - 1; i++) {
         const table = toTable(args[i]);
@@ -74,7 +73,7 @@ export function mutatedPropsOf(
             throw new err.ArgumentError(
                 `Illegal mutable property "${
                     prop.toString()
-                }" which is not belong to "${
+                }", its declaring table is does not match the table of "${
                     entity.name
                 }"`
             );

@@ -463,6 +463,52 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
     }
 
+    visitUpdate(update: spi.UpdateContract): void {
+        const updateStrategy = this.sqlClient.driver.updateStrategy;
+        const realTables = update.tables.map(table => this._toRealTable(table));
+        this._fillTableFragments(realTables);
+        using _ = this._compositeStack.with(new Statement());
+        this._compositeStack.current.add("update ");
+        if (updateStrategy.rootTableUnderFrom) {
+            this._compositeStack.current.add(new TableAlias(realTables[0]!))
+        } else {
+            this._compositeStack.current.add(new Source(realTables.slice(0, 1), undefined))
+        }
+        {
+            this._compositeStack.current.add("\nset");
+            using _ = this._compositeStack.with(new Scope("INDENT"));
+            for (const binding of update.bindings) {
+                this._compositeStack.current.separator();
+                if (updateStrategy.multipleTableMode === "JOIN") {
+                    const table = update.tables[0]!;
+                    const propExpr = table instanceof spi.AbstractEntityTable
+                        ? (table as spi.AbstractEntityTable).__expression(binding.prop as spi.EntityProp)
+                        : (table as spi.AbstractAssociationTable).__expression(binding.prop as spi.AssociationProp);
+                    (propExpr as spi.AbstractExpr<any>).accept(this);
+                } else {
+                    const column = binding.prop.toStorage(this.sqlClient.strategy) as spi.Column;
+                    this._compositeStack.current.add(column.name);
+                }
+                this._compositeStack.current.add(" = ");
+                binding.valueExpr.accept(this);
+            }
+        }
+        if (updateStrategy.rootTableUnderFrom) {
+            this._compositeStack.current.add("\nfrom ");
+            using _ = this._compositeStack.with(new Scope("INDENT"));
+            this._compositeStack.current.add(new Source(realTables, undefined));
+        } else if (updateStrategy.multipleTableMode === "FROM" && realTables.length > 1) {
+            this._compositeStack.current.add("\nfrom ");
+            using _ = this._compositeStack.with(new Scope("INDENT"));
+            this._compositeStack.current.add(new Source(realTables.slice(1), undefined));
+        }
+        if (update.wherePred != null) {
+            this._compositeStack.current.add("\nwhere");
+            using _ = this._compositeStack.with(new Scope("INDENT"))
+            update.wherePred.accept(this);
+        }
+    }
+
     visitTuple(tuple: spi.TupleContract): void {
         this._visitTuple(tuple, []);
     }

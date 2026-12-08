@@ -23,7 +23,7 @@ import { AbstractDriver } from "./abstract_drivier";
 
 // Only import types
 import type { Database } from "better-sqlite3";
-import { UpsertStrategy } from "./deriver";
+import { UpdateStrategy, UpsertStrategy } from "./deriver";
 
 export class SqliteDriver extends AbstractDriver {
 
@@ -93,6 +93,14 @@ export class SqliteDriver extends AbstractDriver {
     
     protected override createNodeRender(): NodeRender {
         return new SqliteNodeRender(this);
+    }
+
+    override get updateStrategy(): UpdateStrategy {
+        return {
+            multipleTableMode: "FROM",
+            rootTableUnderFrom: false,
+            unqualifiedRootTable: true
+        };
     }
 }
 

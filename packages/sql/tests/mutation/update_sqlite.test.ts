@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+import { newSqlRecord } from "../utils";
+import { useSqliteClientWithData } from "../data_utils";
+import { setRollbackOnly } from "./utils";
+import { BOOK, BOOK_STORE } from "../model/model";
+import { dsl } from "@ts-grm/core";
+
+describe("UpdateSqliteTest", () => {
+
+    const sqlRecord = newSqlRecord();
+
+    const sqlClient = useSqliteClientWithData(sqlRecord);
+
+    it("updateBySelf", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createUpdate(BOOK, (u, book) => {
+                    u.set("price", book.price.plus(10));
+                    u.where(
+                        dsl.tuple(book.name, book.edition).in(
+                            ["GraphQL in Action", 2],
+                            ["GraphQL in Action", 3]
+                        )
+                    );
+                })
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                update BOOK 
+                set
+                    PRICE = PRICE + ?
+                where
+                    (NAME, EDITION) in(
+                        (?, ?),
+                        (?, ?)
+                    )
+            `,
+            args: [10, 'GraphQL in Action', 2, 'GraphQL in Action', 3],
+            purpose: "update"
+        });
+        expect(result).toEqual(2);
+    });
+
+    it("updateByParent", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createUpdate(BOOK, BOOK_STORE, (u, book, store) => {
+                    u.set("price", book.price.plus(10));
+                    u.where(
+                        book.storeId.eq(store.id),
+                        store.name.eq("MANNING")
+                    );
+                })
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                update BOOK 
+                set
+                    PRICE = PRICE + ?
+                from 
+                    BOOK_STORE tb_1_
+                where
+                        STORE_ID = tb_1_.ID
+                    and
+                        tb_1_.NAME = ?
+            `,
+            args: [10, "MANNING"],
+            purpose: "update"
+        });
+        expect(result).toEqual(3);
+    });
+
+    it("updateByDerivedModel", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            const oldModel = dsl.derivedModel(
+                dsl.baseQuery(BOOK, (q, book) => {
+                    q.where(book.edition.eq(2));
+                    return q.select({
+                        a: book.name,
+                        b: book.price
+                    })
+                })
+            );
+            return await sqlClient
+                .createUpdate(BOOK, oldModel, (u, book, old) => {
+                    u.set("price", book.price.plus(10));
+                    u.where(
+                        book.edition.eq(3),
+                        book.name.eq(old.a),
+                        old.b.lt(60)
+                    );
+                })
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                update BOOK 
+                set
+                    PRICE = PRICE + ?
+                from 
+                    (
+                        select 
+                            tb_2_.NAME c1,
+                            tb_2_.PRICE c2
+                        from BOOK tb_2_
+                        where 
+                            tb_2_.EDITION = ?
+                    ) tb_1_
+                where
+                        EDITION = ?
+                    and
+                        NAME = tb_1_.c1
+                    and
+                        tb_1_.c2 < ?
+            `,
+            args: [10, 2, 3, 60],
+            purpose: "update"
+        });
+        expect(result).toEqual(2);
+    });
+
+    it("updateByCteModel", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            const oldModel = dsl.cteModel(
+                dsl.baseQuery(BOOK, (q, book) => {
+                    q.where(book.edition.eq(2));
+                    return q.select({
+                        a: book.name,
+                        b: book.price
+                    })
+                })
+            );
+            return await sqlClient
+                .createUpdate(BOOK, oldModel, (u, book, old) => {
+                    u.set("price", book.price.plus(10));
+                    u.where(
+                        book.edition.eq(3),
+                        book.name.eq(old.a),
+                        old.b.lt(60)
+                    );
+                })
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                with 
+                    tb_1_(c1, c2) as (
+                        select 
+                            tb_2_.NAME,
+                            tb_2_.PRICE
+                        from BOOK tb_2_
+                        where 
+                            tb_2_.EDITION = ?
+                    )
+                update BOOK 
+                set
+                    PRICE = PRICE + ?
+                from 
+                    tb_1_
+                where
+                        EDITION = ?
+                    and
+                        NAME = tb_1_.c1
+                    and
+                        tb_1_.c2 < ?
+            `,
+            args: [2, 10, 3, 60],
+            purpose: "update"
+        });
+        expect(result).toEqual(2);
+    });
+});

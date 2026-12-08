@@ -22,7 +22,7 @@ import { OraclePool, OracleTransactionManager } from "@/transaction/oracle_trans
 import { MetadataError } from "@/error/metadata_error";
 import { Composite, Statement, RootProjectionCaluse, RootQueryWrapper, Value } from "@/sql/fragment";
 import { projectionScope } from "./utils";
-import { PaginationStrategy, PaginationTransformer } from "./deriver";
+import { PaginationStrategy, PaginationTransformer, UpdateStrategy } from "./deriver";
 import { UnsupportedFeatureError } from "@/error/unsupported_feature_error";
 
 export class OracleDriver extends AbstractDriver {
@@ -125,6 +125,14 @@ export class OracleDriver extends AbstractDriver {
 
     protected override createNodeRender(): NodeRender {
         return new OracleNodeRender(this);
+    }
+
+    override get updateStrategy(): UpdateStrategy {
+        return {
+            multipleTableMode: "NONE",
+            rootTableUnderFrom: false,
+            unqualifiedRootTable: false
+        };
     }
 }
 

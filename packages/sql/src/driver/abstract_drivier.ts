@@ -12,7 +12,7 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { Driver, PaginationStrategy, ReturningStrategy, UpsertStrategy } from "./deriver";
+import { Driver, PaginationStrategy, ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
 import { NodeRender } from "./node_render";
 import { TransactionManager } from "@/transaction/transaction_manger";
 import { KEYWORDS } from "./utils";
@@ -74,6 +74,14 @@ export abstract class AbstractDriver implements Driver {
             insertedFlagSupported: true,
             getter: undefined,
             prefix: undefined
+        };
+    }
+
+    get updateStrategy(): UpdateStrategy {
+        return {
+            multipleTableMode: "FROM",
+            rootTableUnderFrom: false,
+            unqualifiedRootTable: false
         };
     }
 

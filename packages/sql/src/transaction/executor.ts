@@ -82,7 +82,8 @@ export type Purpose =
     | LoadRecursiveTreeNodePurpose
     | LoadCalculatorPurpose
     | InsertPurpose
-    | MergePurpose;
+    | MergePurpose
+    | UpdatePurpose;
 
 export interface QueryPurpose {
     readonly kind: "QUERY"
@@ -120,4 +121,8 @@ export interface InsertPurpose {
 
 export interface MergePurpose {
     readonly kind: "MERGE";
+}
+
+export interface UpdatePurpose {
+    readonly kind: "UPDATE";
 }

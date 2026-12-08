@@ -361,18 +361,14 @@ export class Value extends Fragment {
 
 export class Statement extends Composite {
 
-    private _sources: Array<Source> = [];
-
-    add(fragment: Fragment): this {
-        if (fragment instanceof Source) {
-            this._sources.push(fragment);
-        }
-        super.add(fragment);
-        return this;
+    protected get sources(): ReadonlyArray<Source> {
+        const sources: Array<Source> = [];
+        Statement._collectSources(this, sources);
+        return sources;
     }
 
     into(builder: SqlBuilder): void {
-        for (const source of this._sources) {
+        for (const source of this.sources) {
             const tables = new Set<RealTable>();
             for (const rootTable of source.rootTables) {
                 rootTable.collectTables(builder, tables);
@@ -380,6 +376,25 @@ export class Statement extends Composite {
             source.cteHeadInto(builder);
         }
         super.into(builder);
+    }
+
+    private static _collectSources(
+        compoisite: Composite, 
+        sources: Array<Source>
+    ): void {
+        const fragments = compoisite.fragments;
+        if (fragments != null) {
+            for (const fragment of fragments) {
+                if (fragment instanceof Statement) {
+                    continue;
+                }
+                if (fragment instanceof Source) {
+                    sources.push(fragment);
+                } else if (fragment instanceof Composite) {
+                    Statement._collectSources(fragment, sources);
+                }
+            }
+        }
     }
 }
 

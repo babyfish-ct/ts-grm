@@ -75,11 +75,9 @@ export interface SourceRow {
 
 export interface UpdateContract {
 
-    readonly table: AbstractTable;
-
-    readonly bindings: ReadonlyArray<Binding>;
-
     readonly tables: ReadonlyArray<AbstractTable>;
+    
+    readonly bindings: ReadonlyArray<Binding>;
 
     readonly wherePred: AbstractPred | undefined;
 }

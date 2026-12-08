@@ -249,7 +249,9 @@ export class RealTable {
     }
 
     collectTables(builder: SqlBuilder, tables: Set<RealTable>) {
-        this._alias = builder.allocateTableAlias();
+        if (this._alias !== "") {
+            this._alias = builder.allocateTableAlias();
+        }
         tables.add(this);
         for (const child of this.children) {
             child.collectTables(builder, tables);

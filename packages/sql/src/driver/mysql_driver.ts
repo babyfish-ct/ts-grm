@@ -26,7 +26,7 @@ import { TransactionManager } from "@/transaction/transaction_manger";
 // Only import types
 import type { Pool } from "mysql2/promise";
 
-import { ReturningStrategy, UpsertStrategy } from "./deriver";
+import { ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
 
 export class MySqlDriver extends AbstractDriver {
     
@@ -120,6 +120,14 @@ export class MySqlDriver extends AbstractDriver {
             insertedFlagSupported: false,
             getter: (row, _1, _2) => (row as any).insertId,
             prefix: undefined
+        };
+    }
+
+    override get updateStrategy(): UpdateStrategy {
+        return {
+            multipleTableMode: "JOIN",
+            rootTableUnderFrom: false,
+            unqualifiedRootTable: false
         };
     }
 }

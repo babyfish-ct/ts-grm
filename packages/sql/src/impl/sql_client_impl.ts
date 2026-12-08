@@ -86,6 +86,9 @@ import { Validator } from "./validator";
 import { executeSave } from "./mutation_executor/execute_save";
 import { MutableInsertImpl } from "./mutable_insert_impl";
 import { MutableMergeImpl } from "./mutable_merge_impl";
+import { symbol } from "zod";
+import { MutableUpdateImpl } from "./mutable_update_impl";
+import { UpdateImpl } from "./update_impl";
 
 export class SqlClientImpl implements SqlClientImplementor {
 
@@ -255,14 +258,39 @@ export class SqlClientImpl implements SqlClientImplementor {
     }
 
     createUpdate<
-        const TModel extends AnyModel | AnyAssociationModel
+        const TModels extends readonly[
+            AnyModel | AnyAssociationModel,
+            ...ReadonlyArray<AnyModel | AnyAssociationModel | BaseModel<any>>
+        ]
     >(
-        model: TModel,
-        fn: (u: MutableUpdate<TModel>, table: Table<TModel, "ARBITRARY">) => void
+        ...args: [
+            ...symbols: TModels,
+            fn: (
+                q: MutableUpdate<TModels[0]>,
+                ...tables: {
+                    [K in keyof TModels]: Table<TModels[K]>
+                } extends infer T ? T extends any[] ? T : never : never
+            ) => void
+        ]
     ): Update {
-        suppressUnused(model);
-        suppressUnused(fn);
-        throw new Error("UnsupportedOperationError");
+        const tables = toTables(args);
+        if (this.driver.updateStrategy.unqualifiedRootTable) {
+            if (tables[0] instanceof spi.AbstractEntityTable) {
+                tables[0] = tables[0].__lock("", undefined);
+            } else if (tables[0] instanceof spi.AbstractAssociationTable) {
+                tables[0] = tables[0].__lock("", undefined);
+            }
+        }
+        const mutableUpdate = new MutableUpdateImpl(args[0] as AnyModel | AnyAssociationModel);
+        const fnArgs: Array<any> = [ mutableUpdate, ...tables ];
+        const fn = args[args.length - 1] as Function;
+        fn.apply(undefined, fnArgs);
+        return new UpdateImpl(
+            this,
+            tables,
+            mutableUpdate.bindings,
+            mutableUpdate.wherePred as spi.AbstractPred | undefined
+        );
     }
 
     createDelete<

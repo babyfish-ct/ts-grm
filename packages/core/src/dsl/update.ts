@@ -22,4 +22,5 @@ export interface MutableUpdate<TModel extends AnyModel | AnyAssociationModel> {
 
 export interface Update {
     
+    execute(): Promise<number>;
 }
