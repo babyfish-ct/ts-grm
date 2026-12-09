@@ -494,6 +494,19 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 binding.valueExpr.accept(this);
             }
         }
+        if (update.returnedProps != null && returningStrategy.mode === "OUTPUT") {
+            this._compositeStack.current.add("\noutput ");
+            using _ = this._compositeStack.with(new Scope("COMMA"));
+            const prefix = returningStrategy.prefix;
+            for (const prop of update.returnedProps) {
+                this._compositeStack.current.separator();
+                const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
+                if (prefix != null) {
+                    this._compositeStack.current.add(prefix).add(".");
+                }
+                this._compositeStack.current.add(column.name);
+            }
+        }
         if (updateStrategy.rootTableUnderFrom) {
             this._compositeStack.current.add("\nfrom ");
             using _ = this._compositeStack.with(new Scope("INDENT"));

@@ -26,7 +26,6 @@ export async function executeUpdate(
     }
 ): Promise<MutationResult> {
     const [sql, args] = buildUpdateStatement(sqlClient, update);
-    console.log(sql)
     const transactionManager = sqlClient.driver.transactionManager;
     if (update.returnedProps == null) {
         const affectedRowCount = await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {

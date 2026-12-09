@@ -411,7 +411,13 @@ export class Source extends Composite {
     }
 
     into(builder: SqlBuilder): void {
+        let addComma = false;
         for (const rootTable of this.rootTables) {
+            if (addComma) {
+                builder.sql(",\n")
+            } else {
+                addComma = true;
+            }
             rootTable.fragment?.into(builder);
         }
         for (const rootTable of this.rootTables) {
