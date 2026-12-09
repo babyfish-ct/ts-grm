@@ -312,6 +312,9 @@ export class SqlClientImpl implements SqlClientImplementor {
         const fnArgs: Array<any> = [ mutableUpdate, ...tables ];
         const fn = args[args.length - 1] as Function;
         fn.apply(undefined, fnArgs);
+        if (mutableUpdate.bindings.length === 0) {
+            throw new err.StateError(`Illegal lambda, nothing is updated by the MutableUpdate`);
+        }
         return new UpdateImpl(
             this,
             args[0] as AnyModel | AnyAssociationModel,

@@ -14,7 +14,9 @@ describe.runIf(isExternalDbTestEnabled)("UpdateMySqlTest", () => {
     it("updateBySelfFailed", () => {
         expect(() => {
             sqlClient
-                .createUpdate(BOOK, (_1, _2) => {})
+                .createUpdate(BOOK, (q, _) => {
+                    q.set("name", "")
+                })
                 .returning("id")
         }).toThrow(
             new err.StateError(
