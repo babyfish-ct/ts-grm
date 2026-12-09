@@ -113,7 +113,7 @@ export interface SqlClient {
                 } extends infer T ? T extends any[] ? T : never : never
             ) => void
         ]
-    ): Update;
+    ): Update<TModels[0]>;
 
     createDelete<
         TModel extends AnyModel | AnyAssociationModel

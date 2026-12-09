@@ -24,6 +24,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                         )
                     );
                 })
+                .returning("id", "__discriminator")
                 .execute();
         });
         sqlRecord.assert({
@@ -31,17 +32,26 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                 update BOOK tb_1_
                 set
                     PRICE = tb_1_.PRICE + $1
-                where
+                where 
                     (tb_1_.NAME, tb_1_.EDITION) in (
                         select 
                             unnest($2::text[]),
                             unnest($3::integer[])
                     )
+                returning 
+                    tb_1_.ID,
+                    tb_1_.TYPE
             `,
             args: [10, ['GraphQL in Action', 'GraphQL in Action'], [2, 3]],
             purpose: "update"
         });
-        expect(result).toEqual(2);
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [11, "PdfElectronicBook"],
+                [12, "PdfElectronicBook"]
+            ]
+        });
     });
 
     it("updateByParent", async() => {
@@ -55,6 +65,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                         store.name.eq("MANNING")
                     );
                 })
+                .returning("id", "__discriminator")
                 .execute();
         });
         sqlRecord.assert({
@@ -64,15 +75,25 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                     PRICE = tb_1_.PRICE + $1
                 from 
                     BOOK_STORE tb_2_
-                where
+                where 
                         tb_1_.STORE_ID = tb_2_.ID
                     and
                         tb_2_.NAME = $2
+                returning 
+                    tb_1_.ID,
+                    tb_1_.TYPE
             `,
             args: [10, "MANNING"],
             purpose: "update"
         });
-        expect(result).toEqual(3);
+        expect(result).toEqual({
+            affectedRowCount: 3,
+            rows: [
+                [10, "PdfElectronicBook"],
+                [11, "PdfElectronicBook"],
+                [12, "PdfElectronicBook"]
+            ]
+        });
     });
 
     it("updateByDerivedModel", async () => {
@@ -96,6 +117,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                         old.b.lt(60)
                     );
                 })
+                .returning("id", "name")
                 .execute();
         });
         sqlRecord.assert({
@@ -112,17 +134,26 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                         where 
                             tb_3_.EDITION = $2
                     ) tb_2_
-                where
+                where 
                         tb_1_.EDITION = $3
                     and
                         tb_1_.NAME = tb_2_.c1
                     and
                         tb_2_.c2 < $4
+                returning 
+                    tb_1_.ID,
+                    tb_1_.NAME
             `,
             args: [10, 2, 3, 60],
             purpose: "update"
         });
-        expect(result).toEqual(2);
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [3, "Learning GraphQL"],
+                [6, "Effective TypeScript"]
+            ]
+        });
     });
 
     it("updateByCteModel", async () => {
@@ -146,6 +177,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                         old.b.lt(60)
                     );
                 })
+                .returning("id", "name")
                 .execute();
         });
         sqlRecord.assert({
@@ -164,16 +196,25 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                     PRICE = tb_1_.PRICE + $2
                 from 
                     tb_2_
-                where
+                where 
                         tb_1_.EDITION = $3
                     and
                         tb_1_.NAME = tb_2_.c1
                     and
                         tb_2_.c2 < $4
+                returning 
+                    tb_1_.ID,
+                    tb_1_.NAME
             `,
             args: [2, 10, 3, 60],
             purpose: "update"
         });
-        expect(result).toEqual(2);
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [3, "Learning GraphQL"],
+                [6, "Effective TypeScript"]
+            ]
+        });
     });
 });

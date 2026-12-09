@@ -16,18 +16,31 @@ import { Composite } from "@/sql/fragment";
 import { SqlBuilder } from "@/sql/sql_builder";
 import { SqlClientImplementor } from "@/sql_client";
 import { spi } from "@ts-grm/core";
-import { DEFAULT_TRANSACTION_OPTIONS } from "./utils";
+import { DEFAULT_TRANSACTION_OPTIONS, MutationResult, processMutationRows } from "./utils";
 
-export function executeUpdate(
+export async function executeUpdate(
     sqlClient: SqlClientImplementor,
-    update: spi.UpdateContract
-): Promise<number> {
+    update: spi.UpdateContract,
+    options: {
+        readonly nullAsUndefined: boolean
+    }
+): Promise<MutationResult> {
     const [sql, args] = buildUpdateStatement(sqlClient, update);
     console.log(sql)
     const transactionManager = sqlClient.driver.transactionManager;
-    return transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
-        return await sqlClient.executor.executeUpdate(sql, args, { kind: "UPDATE" });
+    if (update.returnedProps == null) {
+        const affectedRowCount = await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
+            return await sqlClient.executor.executeUpdate(sql, args, { kind: "UPDATE" });
+        });
+        return { affectedRowCount };
+    }
+    const rows = await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
+        return await sqlClient.executor.executeQuery(sql, args, { kind: "UPDATE" });
     });
+    return {
+        affectedRowCount: rows.length,
+        rows: processMutationRows(rows, update.returnedProps, options.nullAsUndefined, undefined)
+    };
 }
 
 function buildUpdateStatement(

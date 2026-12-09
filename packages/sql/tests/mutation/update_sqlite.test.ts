@@ -24,6 +24,7 @@ describe("UpdateSqliteTest", () => {
                         )
                     );
                 })
+                .returning("id", "__discriminator")
                 .execute();
         });
         sqlRecord.assert({
@@ -31,16 +32,25 @@ describe("UpdateSqliteTest", () => {
                 update BOOK 
                 set
                     PRICE = PRICE + ?
-                where
+                where 
                     (NAME, EDITION) in(
                         (?, ?),
                         (?, ?)
                     )
+                returning 
+                    ID,
+                    TYPE
             `,
             args: [10, 'GraphQL in Action', 2, 'GraphQL in Action', 3],
             purpose: "update"
         });
-        expect(result).toEqual(2);
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [11, "PdfElectronicBook"],
+                [12, "PdfElectronicBook"]
+            ]
+        });
     });
 
     it("updateByParent", async() => {
@@ -54,6 +64,7 @@ describe("UpdateSqliteTest", () => {
                         store.name.eq("MANNING")
                     );
                 })
+                .returning("id", "__discriminator")
                 .execute();
         });
         sqlRecord.assert({
@@ -63,15 +74,25 @@ describe("UpdateSqliteTest", () => {
                     PRICE = PRICE + ?
                 from 
                     BOOK_STORE tb_1_
-                where
+                where 
                         STORE_ID = tb_1_.ID
                     and
                         tb_1_.NAME = ?
+                returning 
+                    ID,
+                    TYPE
             `,
             args: [10, "MANNING"],
             purpose: "update"
         });
-        expect(result).toEqual(3);
+        expect(result).toEqual({
+            affectedRowCount: 3,
+            rows: [
+                [10, "PdfElectronicBook"],
+                [11, "PdfElectronicBook"],
+                [12, "PdfElectronicBook"]
+            ]
+        });
     });
 
     it("updateByDerivedModel", async() => {
@@ -95,6 +116,7 @@ describe("UpdateSqliteTest", () => {
                         old.b.lt(60)
                     );
                 })
+                .returning("id", "name")
                 .execute();
         });
         sqlRecord.assert({
@@ -111,17 +133,26 @@ describe("UpdateSqliteTest", () => {
                         where 
                             tb_2_.EDITION = ?
                     ) tb_1_
-                where
+                where 
                         EDITION = ?
                     and
                         NAME = tb_1_.c1
                     and
                         tb_1_.c2 < ?
+                returning 
+                    ID,
+                    NAME
             `,
             args: [10, 2, 3, 60],
             purpose: "update"
         });
-        expect(result).toEqual(2);
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [3, "Learning GraphQL"],
+                [6, "Effective TypeScript"]
+            ]
+        });
     });
 
     it("updateByCteModel", async() => {
@@ -145,6 +176,7 @@ describe("UpdateSqliteTest", () => {
                         old.b.lt(60)
                     );
                 })
+                .returning("id", "name")
                 .execute();
         });
         sqlRecord.assert({
@@ -163,16 +195,25 @@ describe("UpdateSqliteTest", () => {
                     PRICE = PRICE + ?
                 from 
                     tb_1_
-                where
+                where 
                         EDITION = ?
                     and
                         NAME = tb_1_.c1
                     and
                         tb_1_.c2 < ?
+                returning 
+                    ID,
+                    NAME
             `,
             args: [2, 10, 3, 60],
             purpose: "update"
         });
-        expect(result).toEqual(2);
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [3, "Learning GraphQL"],
+                [6, "Effective TypeScript"]
+            ]
+        });
     });
 });

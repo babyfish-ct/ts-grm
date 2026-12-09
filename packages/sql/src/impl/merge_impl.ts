@@ -22,8 +22,8 @@ import {
     AtLeastOne, 
     BaseModel, 
     err, 
-    ImportResult, 
-    ImportResultWithData, 
+    MutationResult, 
+    MutationResultWithData, 
     INSERTED_FLAG, 
     Merge, 
     ReturnedMerge, 
@@ -31,7 +31,7 @@ import {
 } from "@ts-grm/core";
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { executeMerge } from "./mutation_executor/execute_merge";
-import { returnedPropsOf } from "./utils";
+import { importedPropsOf } from "./utils";
 
 export class MergeImpl<
     TModel extends AnyModel | AnyAssociationModel
@@ -75,7 +75,7 @@ export class MergeImpl<
                 nullAsUndefined: options?.nullAsUndefined ?? false
             }
         );
-        return result as ImportResult;
+        return result as MutationResult;
     }
 
     returning<
@@ -86,7 +86,7 @@ export class MergeImpl<
         if (keys.length < 1) {
             throw new err.ArgumentError(`The function "returning" must accept at least one key`);
         }
-        const returnedProps = returnedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
+        const returnedProps = importedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
         return new ReturnedMergeImpl(
             this.sqlClient,
             this.source,
@@ -143,10 +143,10 @@ class ReturnedMergeImpl<
         }
     ): Promise<
         TKeys["length"] extends 1
-            ? ImportResultWithData<
+            ? MutationResultWithData<
                 __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
             >
-            : ImportResultWithData<{
+            : MutationResultWithData<{
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
             }>
     > {

@@ -465,6 +465,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
 
     visitUpdate(update: spi.UpdateContract): void {
         const updateStrategy = this.sqlClient.driver.updateStrategy;
+        const returningStrategy = this.sqlClient.driver.returningStrategy;
         const realTables = update.tables.map(table => this._toRealTable(table));
         this._fillTableFragments(realTables);
         using _ = this._compositeStack.with(new Statement());
@@ -503,9 +504,26 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             this._compositeStack.current.add(new Source(realTables.slice(1), undefined));
         }
         if (update.wherePred != null) {
-            this._compositeStack.current.add("\nwhere");
+            this._compositeStack.current.add("\nwhere ");
             using _ = this._compositeStack.with(new Scope("INDENT"))
             update.wherePred.accept(this);
+        }
+        if (update.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
+            this._compositeStack.current.add("\nreturning ");
+            using _ = this._compositeStack.with(new Scope("COMMA"));
+            for (const prop of update.returnedProps) {
+                this._compositeStack.current.separator();
+                if (updateStrategy.unqualifiedRootTable) {
+                    const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
+                    this._compositeStack.current.add(column.name);
+                } else {
+                    const table = update.tables[0]!;
+                    const propExpr = table instanceof spi.AbstractEntityTable
+                        ? (table as spi.AbstractEntityTable).__expression(prop as spi.EntityProp)
+                        : (table as spi.AbstractAssociationTable).__expression(prop as spi.AssociationProp);
+                    (propExpr as any as spi.Node).accept(this);
+                }
+            }
         }
     }
 

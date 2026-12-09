@@ -12,25 +12,94 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { spi, Update } from "@ts-grm/core";
+import { __MutatedMembers, __MutatedReturn, AnyAssociationModel, AnyModel, AtLeastOne, err, MutationResult, MutationResultWithData, ReturnedUpdate, spi, Update } from "@ts-grm/core";
 import { executeUpdate } from "./mutation_executor/execute_update";
 import { SqlClientImplementor } from "@/sql_client";
+import { mutatedPropsOf } from "./utils";
 
-export class UpdateImpl implements Update, spi.Node, spi.UpdateContract {
+export class UpdateImpl<
+    TModel extends AnyModel | AnyAssociationModel
+> implements Update<TModel>, spi.Node, spi.UpdateContract {
 
     constructor(
         private readonly _sqlClient: SqlClientImplementor,
+        readonly model: AnyModel | AnyAssociationModel,
         readonly tables: ReadonlyArray<spi.AbstractTable>,
         readonly bindings: ReadonlyArray<spi.Binding>,
         readonly wherePred: spi.AbstractPred | undefined
     ) {
     }
 
+    get returnedProps(): ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined {
+        return undefined;
+    }
+
+    execute(): Promise<MutationResult> {
+        return executeUpdate(this._sqlClient, this, { nullAsUndefined: false }) as any;
+    }
+
+    returning<
+        const TReturnedKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
+    >(
+        ...keys: TReturnedKeys
+    ): ReturnedUpdate<TModel, TReturnedKeys> {
+        if (keys.length < 1) {
+            throw new err.ArgumentError(`The function "returning" must accept at least one key`);
+        }
+        const returnedProps = mutatedPropsOf(this.model, keys as ReadonlyArray<string>);
+        return new ReturnedUpdateImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.bindings,
+            this.wherePred,           
+            returnedProps
+        );
+    }
+
     accept(visitor: spi.Visitor) {
         visitor.visitUpdate(this);
     }
+}
 
-    execute(): Promise<number> {
-        return executeUpdate(this._sqlClient, this);
+class ReturnedUpdateImpl<
+    TModel extends AnyModel | AnyAssociationModel,
+    TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
+> implements ReturnedUpdate<TModel, TKeys>, spi.Node, spi.UpdateContract {
+
+    constructor(
+        private readonly _sqlClient: SqlClientImplementor,
+        readonly model: AnyModel | AnyAssociationModel,
+        readonly tables: ReadonlyArray<spi.AbstractTable>,
+        readonly bindings: ReadonlyArray<spi.Binding>,
+        readonly wherePred: spi.AbstractPred | undefined,
+        readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined
+    ) {
+    }
+
+    execute<
+        TNullAsUndefined extends boolean = false
+    >(
+        options?: {
+            readonly nullAsUndefined: TNullAsUndefined
+        }
+    ): Promise<
+        TKeys["length"] extends 1
+            ? MutationResultWithData<
+                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
+            >
+            : MutationResultWithData<{
+                -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
+            }>
+    > {
+        return executeUpdate(
+            this._sqlClient, 
+            this, 
+            { nullAsUndefined: options?.nullAsUndefined ?? false }
+        ) as any;
+    }
+
+    accept(visitor: spi.Visitor) {
+        visitor.visitUpdate(this);
     }
 }

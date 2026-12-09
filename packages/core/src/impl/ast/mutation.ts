@@ -75,11 +75,15 @@ export interface SourceRow {
 
 export interface UpdateContract {
 
+    readonly model: AnyModel | AnyAssociationModel;
+
     readonly tables: ReadonlyArray<AbstractTable>;
     
     readonly bindings: ReadonlyArray<Binding>;
 
     readonly wherePred: AbstractPred | undefined;
+
+    readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp> | undefined;
 }
 
 export interface Binding {

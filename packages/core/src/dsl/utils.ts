@@ -47,12 +47,12 @@ export type IsNull<T> =
 
 export const INSERTED_FLAG = Symbol("<insertedFlag>");
 
-export interface ImportResult {
+export interface MutationResult {
 
     readonly affectedRowCount: number;
 }
 
-export interface ImportResultWithData<T> extends ImportResult {
+export interface MutationResultWithData<T> extends MutationResult {
 
     readonly rows: ReadonlyArray<T>;
 }

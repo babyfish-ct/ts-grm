@@ -18,7 +18,7 @@ import { __MergeMatchedContext, __MutatedLiterals, __MutatedMembers, __MutatedRe
 import { BaseModel, BaseQuery, BaseQueryMapOf } from "./base_query";
 import { Predicate } from "./expression";
 import { __MakeType, __TableLike } from "./table_internal_types";
-import { AtLeastOne, ImportResult, ImportResultWithData } from "./utils";
+import { AtLeastOne, MutationResult, MutationResultWithData } from "./utils";
 import { Table } from "./table";
 import { PartialTable } from "./partial_table";
 
@@ -100,7 +100,7 @@ export interface MutableMergeUnmatchable<
 export interface Merge<
     TModel extends AnyModel | AnyAssociationModel
 > {
-    execute(): Promise<ImportResult>;
+    execute(): Promise<MutationResult>;
 
     returning<
         const TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
@@ -122,10 +122,10 @@ export interface ReturnedMerge<
         }
     ): Promise<
         TKeys["length"] extends 1
-            ? ImportResultWithData<
+            ? MutationResultWithData<
                 __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
             >
-            : ImportResultWithData<{
+            : MutationResultWithData<{
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
             }>
     >;

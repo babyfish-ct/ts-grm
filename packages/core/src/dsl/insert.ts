@@ -15,7 +15,7 @@
 import { AnyAssociationModel } from "./association";
 import { __MutatedValue, __MutatedMembers, __MutatedLiterals, __MutatedReturn, __MutatedReturnKey } from "./mutate_internal_types";
 import { AnyModel } from "@/schema/model";
-import { AtLeastOne, ImportResult, ImportResultWithData } from "./utils";
+import { AtLeastOne, MutationResult, MutationResultWithData } from "./utils";
 import { AbstractMutableBaseQuery, BaseModel, BaseQueryProjection, BaseQuerySelectMapArgs } from "./base_query";
 import { Table } from "./table";
 import { __TableLike } from "./table_internal_types";
@@ -127,7 +127,7 @@ export interface Insert<
         ...keys: TReturnedKeys
     ): ReturnedInsert<TModel, TReturnedKeys>;
 
-    execute(): Promise<ImportResult>;
+    execute(): Promise<MutationResult>;
 }
 
 export type OnConflictInsert<
@@ -221,10 +221,10 @@ export interface ReturnedInsert<
         }
     ): Promise<
         TKeys["length"] extends 1
-            ? ImportResultWithData<
+            ? MutationResultWithData<
                 __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
             >
-            : ImportResultWithData<{
+            : MutationResultWithData<{
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
             }>
     >;

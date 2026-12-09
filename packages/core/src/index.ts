@@ -221,8 +221,8 @@ export type  {
     OnConflictAssociationUpdate,
     OnConflictEntityUpdateContext,
     ReturnedInsert,
-    ImportResult,
-    ImportResultWithData,
+    MutationResult,
+    MutationResultWithData,
     MutableMerge, 
     MutableMergeByValues, 
     MutableMergeMatcher,
@@ -232,5 +232,6 @@ export type  {
     ReturnedMerge,
     MutableUpdate,
     Update,
+    ReturnedUpdate,
     Delete
 } from "./dsl";

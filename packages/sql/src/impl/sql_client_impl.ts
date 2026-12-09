@@ -272,7 +272,7 @@ export class SqlClientImpl implements SqlClientImplementor {
                 } extends infer T ? T extends any[] ? T : never : never
             ) => void
         ]
-    ): Update {
+    ): Update<TModels[0]> {
         const tables = toTables(args);
         if (this.driver.updateStrategy.unqualifiedRootTable) {
             if (tables[0] instanceof spi.AbstractEntityTable) {
@@ -287,6 +287,7 @@ export class SqlClientImpl implements SqlClientImplementor {
         fn.apply(undefined, fnArgs);
         return new UpdateImpl(
             this,
+            args[0] as AnyModel | AnyAssociationModel,
             tables,
             mutableUpdate.bindings,
             mutableUpdate.wherePred as spi.AbstractPred | undefined

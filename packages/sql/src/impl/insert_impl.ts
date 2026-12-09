@@ -22,8 +22,8 @@ import {
     BaseModel, 
     err, 
     Insert, 
-    ImportResult, 
-    ImportResultWithData, 
+    MutationResult, 
+    MutationResultWithData, 
     OnConflictAssociationInsert, 
     OnConflictEntityInsert,  
     OnConflictEntityUpdate,
@@ -34,7 +34,7 @@ import {
     __MutatedReturnKey
 } from "@ts-grm/core";
 import { executeInsert } from "./mutation_executor/execute_insert";
-import { hasAll, returnedPropsOf } from "./utils";
+import { hasAll, importedPropsOf } from "./utils";
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { OnConflictUpdateContextImpl } from "./on_conflict_update_context_impl";
 import { OnConflictEntityUpdateContext } from "@ts-grm/core";
@@ -75,7 +75,7 @@ export class InsertImpl<
                 nullAsUndefined: options?.nullAsUndefined ?? false
             }
         );
-        return result as ImportResult;
+        return result as MutationResult;
     }
 
     returning<
@@ -121,7 +121,7 @@ export class InsertImpl<
                 }
             }
         }
-        const returnedProps = returnedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
+        const returnedProps = importedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
         return new ReturnedInsertImpl<TModel, TReturnedKeys>(
             this.sqlClient, 
             this.model, 
@@ -410,10 +410,10 @@ class ReturnedInsertImpl<
         }
     ): Promise<
         TKeys["length"] extends 1
-            ? ImportResultWithData<
+            ? MutationResultWithData<
                 __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
             >
-            : ImportResultWithData<{
+            : MutationResultWithData<{
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
             }>
     > {

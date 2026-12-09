@@ -14,7 +14,7 @@
 
 import { SqlClientImplementor } from "@/sql_client";
 import { spi } from "@ts-grm/core";
-import { DEFAULT_TRANSACTION_OPTIONS, ImportResult, processMutationRows } from "./utils";
+import { DEFAULT_TRANSACTION_OPTIONS, MutationResult, processMutationRows } from "./utils";
 import { Composite } from "@/sql/fragment";
 import { SqlBuilder } from "@/sql/sql_builder";
 
@@ -24,7 +24,7 @@ export function executeInsert(
     options: {
         readonly nullAsUndefined: boolean;
     }
-): Promise<ImportResult> {
+): Promise<MutationResult> {
     const [sql, args] = buildInsertStatement(sqlClient, insert);
     const transactionManager = sqlClient.driver.transactionManager;
     return transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {

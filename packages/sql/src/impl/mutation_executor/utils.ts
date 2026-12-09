@@ -72,7 +72,7 @@ export const DEFAULT_TRANSACTION_OPTIONS: TransactionOptions = {
     timeout: 0
 };
 
-export interface ImportResult {
+export interface MutationResult {
     readonly affectedRowCount?: number;
     readonly rows?: ReadonlyArray<any>;
 }

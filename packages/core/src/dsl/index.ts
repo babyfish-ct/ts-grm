@@ -31,7 +31,7 @@ export type {
     FindRangeOptions,
     FindPageOptions
 } from "./sql_client";
-export type { AtLeastOne, AtLeastTwo, ImportResult, ImportResultWithData } from "./utils";
+export type { AtLeastOne, AtLeastTwo, MutationResult, MutationResultWithData } from "./utils";
 export type { Criteria } from "./criteria";
 export { criteria } from "./criteria";
 export type { ExprTuple, ExprTupleMatchable } from "./tuple";
@@ -68,7 +68,7 @@ export type {
     Merge,
     ReturnedMerge
 } from "./merge";
-export type { MutableUpdate, Update } from "./update";
+export type { MutableUpdate, Update, ReturnedUpdate } from "./update";
 export type { Delete } from "./delete";
 export type { 
     RootQuery, 

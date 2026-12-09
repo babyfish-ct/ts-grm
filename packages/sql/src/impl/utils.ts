@@ -82,7 +82,7 @@ export function mutatedPropsOf(
     });
 }
 
-export function returnedPropsOf(
+export function importedPropsOf(
     model: AnyModel | AnyAssociationModel,
     keys: ReadonlyArray<string | typeof INSERTED_FLAG>
 ): ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG> {
