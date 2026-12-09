@@ -67,6 +67,8 @@ export abstract class AbstractEntityTable implements AbstractTable {
 
     private _lockedInfo: LockedInfo | undefined = undefined;
 
+    private _joinDisabledReason: string | undefined = undefined;
+
     constructor(
         readonly __entity: Entity,
         options: JoinOperation | ShadowAnchor | AbstractEntityTable | undefined
@@ -91,6 +93,10 @@ export abstract class AbstractEntityTable implements AbstractTable {
         } else if ((options as any).parent) {
             prototype = this;
             joinOperation = options as JoinOperation;
+            const reason = joinOperation.parent.__joinDisabledReason;
+            if (reason != null) {
+                throw new StateError(reason);
+            }
             anchor = undefined;
             sharedData = {
                 shadow: undefined,
@@ -732,6 +738,10 @@ export abstract class AbstractEntityTable implements AbstractTable {
         return this._lockedInfo;
     }
 
+    get __joinDisabledReason(): string | undefined {
+        return this._joinDisabledReason;
+    }
+
     __lock(
         alias: string,
         partialKeys: ReadonlyArray<string> | undefined
@@ -744,6 +754,17 @@ export abstract class AbstractEntityTable implements AbstractTable {
         }
         const cloned = Object.assign(Object.create(Object.getPrototypeOf(this)), this) as AbstractEntityTable;
         cloned._lockedInfo = { alias, partialKeys };
+        return cloned;
+    }
+
+    __disableJoin(reason: string): AbstractEntityTable {
+        if (this.__joinOperation != null) {
+            throw new StateError(
+                `JOIN disabling can only be applied to the root table.`
+            );
+        }
+        const cloned = Object.assign(Object.create(Object.getPrototypeOf(this)), this) as AbstractEntityTable;
+        cloned._joinDisabledReason = reason;
         return cloned;
     }
 }

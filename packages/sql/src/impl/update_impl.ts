@@ -46,6 +46,12 @@ export class UpdateImpl<
         if (keys.length < 1) {
             throw new err.ArgumentError(`The function "returning" must accept at least one key`);
         }
+        const driver = this._sqlClient.driver;
+        if (!driver.updateStrategy.returnable) {
+            throw new err.StateError(
+                `The current database (${driver.name}) does not support the RETURNING clause in UPDATE statements.`
+            );
+        }
         const returnedProps = mutatedPropsOf(this.model, keys as ReadonlyArray<string>);
         return new ReturnedUpdateImpl(
             this._sqlClient,

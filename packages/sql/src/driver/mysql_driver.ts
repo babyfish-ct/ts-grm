@@ -127,7 +127,8 @@ export class MySqlDriver extends AbstractDriver {
         return {
             multipleTableMode: "JOIN",
             rootTableUnderFrom: false,
-            unqualifiedRootTable: false
+            unqualifiedRootTable: false,
+            returnable: false
         };
     }
 }

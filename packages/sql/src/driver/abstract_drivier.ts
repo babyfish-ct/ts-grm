@@ -81,7 +81,8 @@ export abstract class AbstractDriver implements Driver {
         return {
             multipleTableMode: "FROM",
             rootTableUnderFrom: false,
-            unqualifiedRootTable: false
+            unqualifiedRootTable: false,
+            returnable: true
         };
     }
 

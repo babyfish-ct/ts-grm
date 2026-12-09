@@ -3,7 +3,7 @@ import { newSqlRecord } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
 import { setRollbackOnly } from "./utils";
 import { BOOK, BOOK_STORE } from "../model/model";
-import { dsl } from "@ts-grm/core";
+import { dsl, err } from "@ts-grm/core";
 
 describe("UpdateSqliteTest", () => {
 
@@ -51,6 +51,20 @@ describe("UpdateSqliteTest", () => {
                 [12, "PdfElectronicBook"]
             ]
         });
+    });
+
+    it("updateByParentFailed", () => {
+        expect(() => {
+            sqlClient.createUpdate(BOOK, (q, book) => {
+                q.where(book.store().name.eq("MANNING"))
+            });
+        }).toThrow(
+            new err.StateError(
+                "Cannot create joined tables from the current table. Please pass multiple models to \"createUpdate\": " +
+                "in the current database (sqlite), this is the only way to associate the primary table (the first table) " +
+                "of the UPDATE statement with other tables."
+            )
+        );
     });
 
     it("updateByParent", async() => {

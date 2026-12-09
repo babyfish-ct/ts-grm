@@ -3,7 +3,7 @@ import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
 import { usePostgresClientWithData } from "../../data_utils";
 import { setRollbackOnly } from "../utils";
 import { BOOK, BOOK_STORE } from "../../model/model";
-import { dsl } from "@ts-grm/core";
+import { dsl, err } from "@ts-grm/core";
 
 describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
 
@@ -52,6 +52,20 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                 [12, "PdfElectronicBook"]
             ]
         });
+    });
+
+    it("updateByParentFailed", () => {
+        expect(() => {
+            sqlClient.createUpdate(BOOK, (q, book) => {
+                q.where(book.store().name.eq("MANNING"))
+            });
+        }).toThrow(
+            new err.StateError(
+                "Cannot create joined tables from the current table. Please pass multiple models to \"createUpdate\": " +
+                "in the current database (postgres), this is the only way to associate the primary table (the first table) " +
+                "of the UPDATE statement with other tables."
+            )
+        );
     });
 
     it("updateByParent", async() => {

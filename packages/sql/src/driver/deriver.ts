@@ -102,4 +102,5 @@ export interface UpdateStrategy {
     readonly multipleTableMode: "FROM" | "JOIN" | "NONE";
     readonly rootTableUnderFrom: boolean;
     readonly unqualifiedRootTable: boolean;
+    readonly returnable: boolean;
 }

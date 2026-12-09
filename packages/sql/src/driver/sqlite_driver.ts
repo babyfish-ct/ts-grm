@@ -99,7 +99,8 @@ export class SqliteDriver extends AbstractDriver {
         return {
             multipleTableMode: "FROM",
             rootTableUnderFrom: false,
-            unqualifiedRootTable: true
+            unqualifiedRootTable: true,
+            returnable: true
         };
     }
 }

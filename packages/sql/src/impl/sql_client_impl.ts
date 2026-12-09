@@ -89,6 +89,7 @@ import { MutableMergeImpl } from "./mutable_merge_impl";
 import { symbol } from "zod";
 import { MutableUpdateImpl } from "./mutable_update_impl";
 import { UpdateImpl } from "./update_impl";
+import { ta } from "zod/locales";
 
 export class SqlClientImpl implements SqlClientImplementor {
 
@@ -273,13 +274,39 @@ export class SqlClientImpl implements SqlClientImplementor {
             ) => void
         ]
     ): Update<TModels[0]> {
+        if (args.length > 2) {
+            switch (this.driver.updateStrategy.multipleTableMode) {
+                case "JOIN":
+                    throw new err.ArgumentError(
+                        `"createUpdate" does not accept multiple models. ` +
+                        `The current database (${this.driver.name}) uses the JOIN strategy for UPDATE statements, ` +
+                        `so please pass only the primary model as the argument and build the joined tables from the primary table.`
+                    );
+                case "NONE":
+                    throw new err.ArgumentError(
+                        `"createUpdate" does not accept multiple models. ` +
+                        `The current database (${this.driver.name}) does not support multi-table UPDATE statements.`
+                    );
+            }
+        }
         const tables = toTables(args);
         if (this.driver.updateStrategy.unqualifiedRootTable) {
-            if (tables[0] instanceof spi.AbstractEntityTable) {
-                tables[0] = tables[0].__lock("", undefined);
-            } else if (tables[0] instanceof spi.AbstractAssociationTable) {
-                tables[0] = tables[0].__lock("", undefined);
-            }
+            tables[0] = tables[0]!.__lock("", undefined);
+        }
+        switch (this.driver.updateStrategy.multipleTableMode) {
+            case "NONE":
+                tables[0] = tables[0]!.__disableJoin(
+                    `Cannot create joined tables from the current table: ` +
+                    `the UPDATE statement of the current database (${this.driver.name}) does not support multi-table operations.`
+                );
+                break;
+            case "FROM":
+                tables[0] = tables[0]!.__disableJoin(
+                    `Cannot create joined tables from the current table. ` +
+                    `Please pass multiple models to "createUpdate": in the current database (${this.driver.name}), ` +
+                    `this is the only way to associate the primary table (the first table) of the UPDATE statement with other tables.`
+                );
+                break;
         }
         const mutableUpdate = new MutableUpdateImpl(args[0] as AnyModel | AnyAssociationModel);
         const fnArgs: Array<any> = [ mutableUpdate, ...tables ];

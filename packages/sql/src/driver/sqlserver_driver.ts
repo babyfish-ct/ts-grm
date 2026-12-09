@@ -87,7 +87,8 @@ export class SqlServerDriver extends AbstractDriver {
         return {
             multipleTableMode: "FROM",
             rootTableUnderFrom: true,
-            unqualifiedRootTable: false
+            unqualifiedRootTable: false,
+            returnable: true
         };
     }
 

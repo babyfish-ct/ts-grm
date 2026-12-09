@@ -131,7 +131,8 @@ export class OracleDriver extends AbstractDriver {
         return {
             multipleTableMode: "NONE",
             rootTableUnderFrom: false,
-            unqualifiedRootTable: false
+            unqualifiedRootTable: false,
+            returnable: true
         };
     }
 }

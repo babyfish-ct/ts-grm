@@ -36,10 +36,17 @@ export class AbstractAssociationTable implements AbstractTable {
 
     private _lockedInfo: LockedInfo | undefined = undefined;
 
+    private _joinDisabledReason: string | undefined = undefined;
+
     constructor(
         readonly __associationEntity: AssociationEntity,
         readonly __joinOperation: JoinOperation | undefined
-    ) {}
+    ) {
+        const reason = __joinOperation?.parent?.__joinDisabledReason;
+        if (reason != null) {
+            throw new StateError(reason);
+        }
+    }
 
     __type(): {
         readonly tableLike: true;
@@ -93,6 +100,10 @@ export class AbstractAssociationTable implements AbstractTable {
 
     get __lockedInfo(): LockedInfo | undefined {
         return this._lockedInfo;
+    }
+
+    get __joinDisabledReason(): string | undefined {
+        return this._joinDisabledReason;
     }
 
     source(
@@ -204,6 +215,17 @@ export class AbstractAssociationTable implements AbstractTable {
         }
         const cloned = Object.assign(Object.create(Object.getPrototypeOf(this)), this) as AbstractAssociationTable;
         cloned._lockedInfo = { alias, partialKeys };
+        return cloned;
+    }
+
+    __disableJoin(reason: string): AbstractAssociationTable {
+        if (this.__joinOperation != null) {
+            throw new StateError(
+                `JOIN disabling can only be applied to the root table.`
+            );
+        }
+        const cloned = Object.assign(Object.create(Object.getPrototypeOf(this)), this) as AbstractAssociationTable;
+        cloned._joinDisabledReason = reason;
         return cloned;
     }
 

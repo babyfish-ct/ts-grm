@@ -52,6 +52,8 @@ export interface AbstractTable {
 
     readonly __lockedInfo: LockedInfo | undefined;
 
+    readonly __joinDisabledReason: string | undefined;
+
     join(
         model: __ModelLike,
         options: JoinFilter | {
@@ -64,6 +66,8 @@ export interface AbstractTable {
         alias: string,
         partialKeys: ReadonlyArray<string> | undefined
     ): AbstractTable;
+
+    __disableJoin(reason: string): AbstractTable;
 }
 
 export interface LockedInfo {
