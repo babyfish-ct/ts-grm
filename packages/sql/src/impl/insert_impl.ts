@@ -101,7 +101,7 @@ export class InsertImpl<
                 "because the current database don't support multiple returned rows"
             );
         }
-        if (this.sqlClient.driver.returningStrategy.mode === "IMPLICIT_ID") {
+        if (this.sqlClient.driver.returningStrategy.mode === "INSERT_ID") {
             if (!(this.entity instanceof spi.Entity)) {
                 throw new err.ArgumentError(
                     `The insert-statement with "returing" must be based on entity ` +

@@ -117,6 +117,16 @@ export class PreVisitor extends spi.AbstractVisitor {
         }
     }
 
+    visitDelete(del: spi.DeleteContract): void {
+        for (const table of del.tables) {
+            this._toRealTable(table);
+        }
+        const wherePred = del.wherePred;
+        if (wherePred != null) {
+            wherePred.accept(this);
+        }
+    }
+
     visitPropExpr(expr: spi.PropExprContract): void {
         if (expr.table.__isPrev) {
             return;

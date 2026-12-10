@@ -14,7 +14,7 @@
 
 import { DataRows } from "@/impl/data_row_reader";
 import { Value } from "@/sql/fragment";
-import { spi } from "@ts-grm/core";
+import { DeleteMode, spi } from "@ts-grm/core";
 
 export interface Executor {
 
@@ -83,7 +83,8 @@ export type Purpose =
     | LoadCalculatorPurpose
     | InsertPurpose
     | MergePurpose
-    | UpdatePurpose;
+    | UpdatePurpose
+    | DeletePurpose;
 
 export interface QueryPurpose {
     readonly kind: "QUERY"
@@ -125,4 +126,9 @@ export interface MergePurpose {
 
 export interface UpdatePurpose {
     readonly kind: "UPDATE";
+}
+
+export interface DeletePurpose {
+    readonly kind: "DELETE";
+    readonly mode: DeleteMode;
 }

@@ -116,11 +116,20 @@ export interface SqlClient {
     ): Update<TModels[0]>;
 
     createDelete<
-        TModel extends AnyModel | AnyAssociationModel
+        const TModels extends readonly[
+            AnyModel | AnyAssociationModel,
+            ...ReadonlyArray<AnyModel | AnyAssociationModel | BaseModel<any>>
+        ]
     >(
-        model: TModel,
-        fn: (table: Table<TModel, "ARBITRARY">) => Predicate | null | undefined
-    ): Delete;
+        ...args: [
+            ...symbols: TModels,
+            fn: (
+                ...tables: {
+                    [K in keyof TModels]: Table<TModels[K]>
+                } extends infer T ? T extends any[] ? T : never : never
+            ) => Predicate | null | undefined
+        ]
+    ): Delete<TModels[0]>;
 
     execute<R>(
         fn: () => Promise<R>

@@ -55,6 +55,8 @@ function processMutationData(
             if (fn != null) {
                 data = fn(data);
             }
+        } else {
+            data = convertData(data, prop.explicitDataType);
         }
     }
     return data ?? nullValue;

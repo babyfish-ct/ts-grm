@@ -23,7 +23,7 @@ import { SqlServerPool, SqlServerTransactionManager } from "@/transaction/sqlser
 import { MetadataError } from "@/error/metadata_error";
 import { KEYWORDS, projectionScope } from "./utils";
 import { Composite, Statement, RootOrderByClause, RootProjectionCaluse, RootQueryWrapper, Scope, Value, valueOf } from "@/sql/fragment";
-import { PaginationStrategy, PaginationTransformer, ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
+import { DeleteStragtegy, PaginationStrategy, PaginationTransformer, ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
 import { SqlClientImplementor } from "@/sql_client";
 import { SourceRowImpl } from "@/impl/utils";
 
@@ -87,9 +87,19 @@ export class SqlServerDriver extends AbstractDriver {
         return {
             multipleTableMode: "FROM",
             rootTableUnderFrom: true,
-            unqualifiedRootTable: false,
+            unqualifiedPrimaryTable: false,
             returnable: true
         };
+    }
+
+    override get deleteStrategy(): DeleteStragtegy {
+        return {
+            secondTableOperator: "FROM",
+            joinable: false,
+            unqualifiedPrimaryTable: false,
+            returnable: true,
+            aliasRequired: true
+        }
     }
 
     override typeName(scalarType: ScalarType<any>): string {

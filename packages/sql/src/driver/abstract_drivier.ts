@@ -12,11 +12,12 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { Driver, PaginationStrategy, ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
+import { DeleteStragtegy, Driver, PaginationStrategy, ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
 import { NodeRender } from "./node_render";
 import { TransactionManager } from "@/transaction/transaction_manger";
 import { KEYWORDS } from "./utils";
 import { ScalarType, spi } from "@ts-grm/core";
+import { tuple } from "zod";
 
 export abstract class AbstractDriver implements Driver {
     
@@ -67,6 +68,25 @@ export abstract class AbstractDriver implements Driver {
         };
     }
 
+    get updateStrategy(): UpdateStrategy {
+        return {
+            multipleTableMode: "FROM",
+            rootTableUnderFrom: false,
+            unqualifiedPrimaryTable: false,
+            returnable: true
+        };
+    }
+
+    get deleteStrategy(): DeleteStragtegy {
+        return {
+            secondTableOperator: "USING",
+            joinable: false,
+            unqualifiedPrimaryTable: false,
+            returnable: true,
+            aliasRequired: false
+        }
+    }
+
     get returningStrategy(): ReturningStrategy {
         return {
             mode: "EXPLICIT",
@@ -74,15 +94,6 @@ export abstract class AbstractDriver implements Driver {
             insertedFlagSupported: true,
             getter: undefined,
             prefix: undefined
-        };
-    }
-
-    get updateStrategy(): UpdateStrategy {
-        return {
-            multipleTableMode: "FROM",
-            rootTableUnderFrom: false,
-            unqualifiedRootTable: false,
-            returnable: true
         };
     }
 

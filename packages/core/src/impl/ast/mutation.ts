@@ -20,6 +20,7 @@ import { EntityProp } from "../entity_prop";
 import { AssociationEntity, AssociationProp } from "../association_entity";
 import { AnyModel, spi } from "@/index";
 import { Entity } from "../entity";
+import { DeleteMode } from "@/dsl/delete";
 
 export interface InsertContract {
 
@@ -86,16 +87,22 @@ export interface UpdateContract {
     readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp> | undefined;
 }
 
+export interface DeleteContract {
+
+    readonly model: AnyModel | AnyAssociationModel;
+
+    readonly tables: ReadonlyArray<AbstractTable>;
+
+    readonly wherePred: AbstractPred | undefined;
+
+    readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp> | undefined;
+
+    readonly mode: DeleteMode;
+}
+
 export interface Binding {
     
     readonly prop: EntityProp | AssociationProp;
 
     readonly valueExpr: AbstractExpr<any>;
-}
-
-export interface DeleteContract {
-
-    readonly table: AbstractTable;
-
-    readonly wherePred: AbstractPred | undefined;
 }

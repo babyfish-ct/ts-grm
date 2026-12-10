@@ -59,7 +59,6 @@ import {
     FindManyOptions,
     FetchedView,
     NumExpression,
-    suppressUnused,
     MutableUpdate,
     Update,
     Delete,
@@ -86,10 +85,9 @@ import { Validator } from "./validator";
 import { executeSave } from "./mutation_executor/execute_save";
 import { MutableInsertImpl } from "./mutable_insert_impl";
 import { MutableMergeImpl } from "./mutable_merge_impl";
-import { symbol } from "zod";
 import { MutableUpdateImpl } from "./mutable_update_impl";
 import { UpdateImpl } from "./update_impl";
-import { ta } from "zod/locales";
+import { DeleteImpl } from "./delete_impl";
 
 export class SqlClientImpl implements SqlClientImplementor {
 
@@ -290,7 +288,7 @@ export class SqlClientImpl implements SqlClientImplementor {
             }
         }
         const tables = toTables(args);
-        if (this.driver.updateStrategy.unqualifiedRootTable) {
+        if (this.driver.updateStrategy.unqualifiedPrimaryTable) {
             tables[0] = tables[0]!.__lock("", undefined);
         }
         switch (this.driver.updateStrategy.multipleTableMode) {
@@ -325,14 +323,61 @@ export class SqlClientImpl implements SqlClientImplementor {
     }
 
     createDelete<
-        const TModel extends AnyModel | AnyAssociationModel
+        const TModels extends readonly[
+            AnyModel | AnyAssociationModel,
+            ...ReadonlyArray<AnyModel | AnyAssociationModel | BaseModel<any>>
+        ]
     >(
-        model: TModel,
-        fn: (table: Table<TModel, "ARBITRARY">) => Predicate | null | undefined
-    ): Delete {
-        suppressUnused(model);
-        suppressUnused(fn);
-        throw new Error("UnsupportedOperationError");
+        ...args: [
+            ...symbols: TModels,
+            fn: (
+                ...tables: {
+                    [K in keyof TModels]: Table<TModels[K]>
+                } extends infer T ? T extends any[] ? T : never : never
+            ) => Predicate | null | undefined
+        ]
+    ): Delete<TModels[0]> {
+        const deleteStrategy = this.driver.deleteStrategy;
+        if (args.length > 2 && deleteStrategy.secondTableOperator === "NONE") {
+            if (deleteStrategy.joinable) {
+                throw new err.ArgumentError(
+                    `"createUpdate" does not accept multiple models. ` +
+                    `The current database (${this.driver.name}) uses the JOIN strategy for DELETE statements, ` +
+                    `so please pass only the primary model as the argument and build the joined tables from the primary table.`
+                );
+            }
+            throw new err.ArgumentError(
+                `"createDelete" does not accept multiple models. ` +
+                `The current database (${this.driver.name}) does not support multi-table DELETE statements.`
+            );
+        }
+        const tables = toTables(args);
+        if (this.driver.deleteStrategy.unqualifiedPrimaryTable) {
+            tables[0] = tables[0]!.__lock("", undefined);
+        }
+        if (!deleteStrategy.joinable) {
+            if (deleteStrategy.secondTableOperator === "NONE") {
+                tables[0] = tables[0]!.__disableJoin(
+                    `Cannot create joined tables from the current table: ` +
+                    `the DELETE statement of the current database (${this.driver.name}) does not support multi-table operations.`
+                );
+            } else {
+                tables[0] = tables[0]!.__disableJoin(
+                    `Cannot create joined tables from the current table. ` +
+                    `Please pass multiple models to "createDelete": in the current database (${this.driver.name}), ` +
+                    `this is the only way to associate the primary table (the first table) of the DELETE statement with other tables.`
+                );
+            }
+        }
+        const fn = args[args.length - 1] as Function;
+        const predicate = fn.apply(undefined, tables);
+        return new DeleteImpl(
+            this,
+            args[0] as AnyModel | AnyAssociationModel,
+            tables,
+            predicate as any as spi.AbstractPred | undefined,
+            "AUTO"
+        );
     }
 
     isDirectAssociatedKey(

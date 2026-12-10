@@ -329,6 +329,8 @@ function purposeString(purpose: Purpose): string {
             return "merge";
         case "UPDATE":
             return "update";
+        case "DELETE":
+            return `delete(${purpose.mode})`;
     }
 }
 

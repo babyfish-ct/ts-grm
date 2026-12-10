@@ -23,7 +23,7 @@ import { AbstractDriver } from "./abstract_drivier";
 
 // Only import types
 import type { Database } from "better-sqlite3";
-import { UpdateStrategy, UpsertStrategy } from "./deriver";
+import { DeleteStragtegy, UpdateStrategy, UpsertStrategy } from "./deriver";
 
 export class SqliteDriver extends AbstractDriver {
 
@@ -99,9 +99,19 @@ export class SqliteDriver extends AbstractDriver {
         return {
             multipleTableMode: "FROM",
             rootTableUnderFrom: false,
-            unqualifiedRootTable: true,
+            unqualifiedPrimaryTable: true,
             returnable: true
         };
+    }
+
+    get deleteStrategy(): DeleteStragtegy {
+        return {
+            secondTableOperator: "NONE",
+            joinable: false,
+            unqualifiedPrimaryTable: true,
+            returnable: true,
+            aliasRequired: false
+        }
     }
 }
 

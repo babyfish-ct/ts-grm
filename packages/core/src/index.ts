@@ -233,5 +233,7 @@ export type  {
     MutableUpdate,
     Update,
     ReturnedUpdate,
-    Delete
+    Delete,
+    ReturnedDelete,
+    DeleteMode
 } from "./dsl";

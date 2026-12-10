@@ -27,6 +27,7 @@ import { createRenderTools } from "./render_tools";
 import { INSERTED_FLAG } from "@ts-grm/core";
 import { fakeUpdatedProp } from "@/impl/mutation_executor/utils";
 import { insertedSourceBaseQuery, usingInsertedSourceBaseQuery } from "@/impl/inserted_source";
+import { is } from "zod/v4/locales/index.js";
 
 export class FragmentGenGenVisitor extends spi.AbstractVisitor {
 
@@ -526,7 +527,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             using _ = this._compositeStack.with(new Scope("COMMA"));
             for (const prop of update.returnedProps) {
                 this._compositeStack.current.separator();
-                if (updateStrategy.unqualifiedRootTable) {
+                if (updateStrategy.unqualifiedPrimaryTable) {
                     const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
                     this._compositeStack.current.add(column.name);
                 } else {
@@ -536,6 +537,56 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                         : (table as spi.AbstractAssociationTable).__expression(prop as spi.AssociationProp);
                     (propExpr as any as spi.Node).accept(this);
                 }
+            }
+        }
+    }
+
+    visitDelete(del: spi.DeleteContract) {
+        const deleteStrategy = this.sqlClient.driver.deleteStrategy;
+        const returningStrategy = this.sqlClient.driver.returningStrategy;
+        const realTables = del.tables.map(table => this._toRealTable(table));
+        this._fillTableFragments(realTables);
+        using _ = this._compositeStack.with(new Statement());
+        this._compositeStack.current.add("delete ");
+        if (deleteStrategy.aliasRequired) {
+            this._compositeStack.current.add(new TableAlias(realTables[0]!))
+        }
+        if (deleteStrategy.secondTableOperator === "COMMA") {
+            this._compositeStack.current.add("\nfrom ");
+            using _ = this._compositeStack.with(new Scope("COMMA"));
+            this._compositeStack.current.add(new Source(realTables, undefined));
+        } else {
+            this._compositeStack.current.add("\nfrom ");
+            using _ = this._compositeStack.with(new Scope("COMMA"));
+            this._compositeStack.current.add(new Source([realTables[0]!], undefined));
+        }
+        if (del.tables.length > 1) {
+            if (deleteStrategy.secondTableOperator === "USING") {
+                this._compositeStack.current.add("\nusing ");
+                using _ = this._compositeStack.with(new Scope("COMMA"));
+                this._compositeStack.current.add(new Source(realTables.slice(1), undefined));
+            } else if (deleteStrategy.secondTableOperator === "FROM") {
+                this._compositeStack.current.add("\nfrom ");
+                using _ = this._compositeStack.with(new Scope("COMMA"));
+                this._compositeStack.current.add(new Source(realTables.slice(1), undefined));
+            }
+        }
+        const wherePred = del.wherePred;
+        if (wherePred != null) {
+            this._compositeStack.current.add("\nwhere ");
+            using _ = this._compositeStack.with(new Scope("INDENT"));
+            wherePred.accept(this);
+        }
+        if (del.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
+            this._compositeStack.current.add("\nreturning ");
+            using _ = this._compositeStack.with(new Scope("COMMA"));
+            const prefix = returningStrategy.prefix;
+            for (const prop of del.returnedProps) {
+                const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
+                this._compositeStack.current
+                    .separator()
+                    .add(prefix != null ? `${prefix}.` : "")
+                    .add(column.name);
             }
         }
     }

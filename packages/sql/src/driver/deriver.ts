@@ -38,11 +38,13 @@ export interface Driver extends spi.DatabaseKeywordStrategy {
 
     readonly upsertStrategy: UpsertStrategy;
 
-    readonly returningStrategy: ReturningStrategy;
-
     readonly updateStrategy: UpdateStrategy;
 
+    readonly deleteStrategy: DeleteStragtegy;
+
     readonly sourceRowsAsQuery: boolean;
+
+    readonly returningStrategy: ReturningStrategy;
 
     readonly requiresInlineConstraints: boolean;
 
@@ -91,7 +93,7 @@ export type InsertConflictExtraUpdateRender =
     ) => void;
 
 export interface ReturningStrategy {
-    readonly mode: "EXPLICIT" | "IMPLICIT_ID" | "OUTPUT";
+    readonly mode: "EXPLICIT" | "INSERT_ID" | "OUTPUT";
     readonly batchSupported: boolean;
     readonly insertedFlagSupported: boolean;
     readonly getter: DataGetter | undefined;
@@ -101,6 +103,14 @@ export interface ReturningStrategy {
 export interface UpdateStrategy {
     readonly multipleTableMode: "FROM" | "JOIN" | "NONE";
     readonly rootTableUnderFrom: boolean;
-    readonly unqualifiedRootTable: boolean;
+    readonly unqualifiedPrimaryTable: boolean;
     readonly returnable: boolean;
+}
+
+export interface DeleteStragtegy {
+    readonly secondTableOperator: "USING" | "FROM" | "COMMA" | "NONE";
+    readonly joinable: boolean;
+    readonly unqualifiedPrimaryTable: boolean;
+    readonly returnable: boolean;
+    readonly aliasRequired: boolean;
 }

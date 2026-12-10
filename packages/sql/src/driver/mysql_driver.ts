@@ -26,7 +26,7 @@ import { TransactionManager } from "@/transaction/transaction_manger";
 // Only import types
 import type { Pool } from "mysql2/promise";
 
-import { ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
+import { DeleteStragtegy, ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
 
 export class MySqlDriver extends AbstractDriver {
     
@@ -113,22 +113,32 @@ export class MySqlDriver extends AbstractDriver {
         };
     }
 
-    override get returningStrategy(): ReturningStrategy {
-        return {
-            mode: "IMPLICIT_ID",
-            batchSupported: false,
-            insertedFlagSupported: false,
-            getter: (row, _1, _2) => (row as any).insertId,
-            prefix: undefined
-        };
-    }
-
     override get updateStrategy(): UpdateStrategy {
         return {
             multipleTableMode: "JOIN",
             rootTableUnderFrom: false,
-            unqualifiedRootTable: false,
+            unqualifiedPrimaryTable: false,
             returnable: false
+        };
+    }
+
+    override get deleteStrategy(): DeleteStragtegy {
+        return {
+            secondTableOperator: "COMMA",
+            joinable: true,
+            unqualifiedPrimaryTable: false,
+            returnable: false,
+            aliasRequired: true
+        }
+    }
+    
+    override get returningStrategy(): ReturningStrategy {
+        return {
+            mode: "INSERT_ID",
+            batchSupported: false,
+            insertedFlagSupported: false,
+            getter: (row, _1, _2) => (row as any).insertId,
+            prefix: undefined
         };
     }
 }
