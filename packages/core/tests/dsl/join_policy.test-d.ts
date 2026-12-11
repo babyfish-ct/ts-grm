@@ -45,7 +45,7 @@ describe("JoinPolicyTest", () => {
         type T = Table<typeof association, "ARBITRARY">;
         type Keys = Exclude<keyof T, "__type">;
         expectTypeOf<Keys>().toEqualTypeOf<
-            "source" | "target" | "sourceId" | "targetId"
+            "source" | "target" | "sourceId" | "targetId" | "join"
         >();
     });
 
@@ -54,7 +54,7 @@ describe("JoinPolicyTest", () => {
         type T = Table<typeof association, "REFERENCE">;
         type Keys = Exclude<keyof T, "__type">;
         expectTypeOf<Keys>().toEqualTypeOf<
-            "source" | "target" | "sourceId" | "targetId"
+            "source" | "target" | "sourceId" | "targetId" | "join"
         >();
     });
 
@@ -63,7 +63,7 @@ describe("JoinPolicyTest", () => {
         type T = Table<typeof association, "REFERENCE">;
         type Keys = Exclude<keyof T, "__type">;
         expectTypeOf<Keys>().toEqualTypeOf<
-            "source" | "target" | "sourceId" | "targetId"
+            "source" | "target" | "sourceId" | "targetId" | "join"
         >();
     });
 
@@ -72,7 +72,7 @@ describe("JoinPolicyTest", () => {
         type T = Table<typeof association, "REFERENCE">;
         type Keys = Exclude<keyof T, "__type">;
         expectTypeOf<Keys>().toEqualTypeOf<
-            "source" | "target" | "sourceId" | "targetId"
+            "source" | "target" | "sourceId" | "targetId" | "join"
         >();
     });
 

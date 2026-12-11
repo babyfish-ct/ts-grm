@@ -77,3 +77,23 @@ export type AssociationTable<
             TJoinPolicy
         > 
         : never;
+
+export type NullableAssociationTable<
+    TModel extends AnyAssociationModel,
+    TJoinPolicy extends __JoinPolicyType = "ARBITRARY"
+> = 
+    TModel extends AssociationModel<
+        infer SourceModel,
+        infer SourceKey,
+        infer TargetModel,
+        infer TargetKey
+    >
+        ? __AssociationTableMembers<
+            SourceModel, 
+            SourceKey, 
+            TargetModel, 
+            TargetKey,
+            "NULLABLE",
+            TJoinPolicy
+        > 
+        : never;

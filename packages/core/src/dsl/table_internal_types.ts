@@ -29,8 +29,8 @@ import {
 } from "@/schema/prop_internal_types";
 import { __CombinedNullity } from "@/schema/prop_internal_behavior";
 import { BaseTable, EntityTable, FilterType, JoinType } from "./table";
-import { __AssociationKeys, __MakeAssociationModel, __MakeAssociationTableMembers, __ReferenceKeys } from "./association_internal_types";
-import { AnyAssociationModel } from "./association";
+import { __AssociationKeys, __AssociationTableMembers, __MakeAssociationModel, __MakeAssociationTableMembers, __ReferenceKeys } from "./association_internal_types";
+import { AnyAssociationModel, AssociationTable, NullableAssociationTable } from "./association";
 import { AnyModel, Model } from "@/schema/model";
 import { __CollectionKeys } from "@/index_internal";
 import { Criteria } from "./criteria";
@@ -337,6 +337,33 @@ export type __WeakJoinAction<
                     TJoinType extends "LEFT" ? "NULLABLE" : "NONNULL", 
                     TJoinPolicy
                 >,
+                TJoinPolicy
+            >;
+
+            join<
+                TTargetModel extends AnyAssociationModel,
+            >(
+                targetModel: TTargetModel,
+                filter: FilterType<TModel, TTargetModel>
+            ): __TableRiskWrapper<
+                AssociationTable<TTargetModel>,
+                TJoinPolicy
+            >
+
+            join<
+                TTargetModel extends AnyAssociationModel,
+                TJoinType extends JoinType = "INNER",
+            >(
+                targetModel: TTargetModel,
+                options: {
+                    readonly joinType?: TJoinType,
+                    readonly filter: FilterType<TModel, TTargetModel>,
+                    readonly ignoreTargetFilters?: boolean
+                }
+            ): __TableRiskWrapper<
+                TJoinPolicy extends "LEFT"
+                    ? NullableAssociationTable<TTargetModel>
+                    : AssociationTable<TTargetModel>,
                 TJoinPolicy
             >;
 

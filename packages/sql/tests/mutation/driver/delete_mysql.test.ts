@@ -87,24 +87,91 @@ describe.runIf(isExternalDbTestEnabled)("DeleteMySqlTest", () => {
         });
     });
 
-    // it("deleteByDerivedTable", async () => {
-    //     const result = await sqlClient.execute(async () => {
-    //         setRollbackOnly(sqlClient);
-    //         const baseModel = dsl.derivedModel(
-    //             dsl.baseQuery(BOOK, (q, book) => {
-    //                 q.where(book.edition.eq(1))
-    //                 return q.select({
-    //                     book
-    //                 })
-    //             })
-    //         )
-    //         const assocaitonModel = dsl.associationModel(AUTHOR, "books");
-    //         return sqlClient
-    //             .createDelete(assocaitonModel, association => {
-    //                 return undefined
-    //             })
-    //             .returning("sourceId", "targetId")
-    //             .execute();
-    //     });
-    // });
+    it("deleteByDerivedTable", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            const baseModel = dsl.derivedModel(
+                dsl.baseQuery(BOOK, (q, book) => {
+                    q.where(book.edition.eq(1))
+                    return q.select({
+                        book
+                    })
+                })
+            )
+            const assocaitonModel = dsl.associationModel(AUTHOR, "books");
+            return sqlClient
+                .createDelete(assocaitonModel, association => {
+                    return association.join(baseModel, ctx => ctx.source.targetId.eq(ctx.target.book.id)).$acceptMulti().book.name.ilike("graphql")
+                })
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                delete tb_1_
+                from 
+                    book_author_mapping tb_1_
+                    inner join (
+                        select 
+                            tb_3_.NAME c1,
+                            tb_3_.ID c2
+                        from BOOK tb_3_
+                        where 
+                            tb_3_.EDITION = ?
+                    ) tb_2_ on 
+                        tb_1_.book_id = tb_2_.c2
+                where 
+                    lower(tb_2_.c1) like ?
+            `,
+            args: [ 1, '%graphql%' ],
+            purpose: "delete(AUTO)"
+        });
+        expect(result).toEqual({ 
+            affectedRowCount: 3
+        });
+    });
+
+    it("deleteByCteTable", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            const baseModel = dsl.cteModel(
+                dsl.baseQuery(BOOK, (q, book) => {
+                    q.where(book.edition.eq(1))
+                    return q.select({
+                        book
+                    })
+                })
+            )
+            const assocaitonModel = dsl.associationModel(AUTHOR, "books");
+            return sqlClient
+                .createDelete(assocaitonModel, association => {
+                    return association.join(baseModel, ctx => ctx.source.targetId.eq(ctx.target.book.id)).$acceptMulti().book.name.ilike("graphql")
+                })
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                with 
+                    tb_2_(c1, c2) as (
+                        select 
+                            tb_3_.NAME,
+                            tb_3_.ID
+                        from BOOK tb_3_
+                        where 
+                            tb_3_.EDITION = ?
+                    )
+                delete tb_1_
+                from 
+                    book_author_mapping tb_1_
+                    inner join tb_2_ on 
+                        tb_1_.book_id = tb_2_.c2
+                where 
+                    lower(tb_2_.c1) like ?
+            `,
+            args: [ 1, '%graphql%' ],
+            purpose: "delete(AUTO)"
+        });
+        expect(result).toEqual({ 
+            affectedRowCount: 3
+        });
+    });
 });

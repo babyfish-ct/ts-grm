@@ -94,8 +94,8 @@ export class SqlServerDriver extends AbstractDriver {
 
     override get deleteStrategy(): DeleteStragtegy {
         return {
-            secondTableOperator: "FROM",
-            joinable: false,
+            secondTableOperator: "COMMA",
+            joinable: true,
             unqualifiedPrimaryTable: false,
             returnable: true,
             aliasRequired: true

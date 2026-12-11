@@ -13,7 +13,7 @@
  */
 
 import { __AllModelMembers, __RequiredModelKey } from "@/schema/model_internal_types";
-import { __AssociatedKeys, __EntityTableMembers, __JoinPolicyType, __MakeExpression } from "./table_internal_types";
+import { __AssociatedKeys, __EntityTableMembers, __JoinPolicyType, __MakeExpression, __WeakJoinAction } from "./table_internal_types";
 import { __AssociatedPropContract, __EmbeddedPropContract, __IsMiddleTableAssociation, __NullityType, __ReferencePropContract } from "@/schema/prop_internal_types";
 import { __CombinedNullity } from "@/schema/prop_internal_behavior";
 import { AssociationModel } from "./association";
@@ -129,7 +129,10 @@ export type __AssociationTableMembers<
 } & {
     readonly [K in `target${Capitalize<TTargetKey>}`]: 
         __AssociationKeyType<__AllModelMembers<TTargetModel>, TTargetKey, TNullity>;
-};
+} & __WeakJoinAction<
+    AssociationModel<TSourceModel, TSourceKey, TTargetModel, TTargetKey>,
+    TJoinPolicy
+>;
 
 export type __AssociationKeyType<
     TMembers,
