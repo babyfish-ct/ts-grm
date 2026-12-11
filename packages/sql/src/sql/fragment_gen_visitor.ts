@@ -292,17 +292,12 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             }
         }
         if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "OUTPUT") {
-            this._compositeStack.current.add("\noutput");
-            const prefix = this.sqlClient.driver.returningStrategy.prefix;
-            const realPrefix = prefix != null ? `${prefix}.` : "";
-            using _6 = this._compositeStack.with(new Scope("COMMA"));
-            for (const returnedProp of insert.returnedProps) {
-                if (returnedProp === INSERTED_FLAG) {
-                    continue;
-                }
-                this._compositeStack.current.separator();
-                this._compositeStack.current.add(realPrefix).add((returnedProp.toStorage(this._strategy) as spi.Column).name);
-            }
+            this._visitReturnedProps(
+                "output", 
+                insert.returnedProps, 
+                this.sqlClient.driver.returningStrategy.prefix,
+                undefined
+            )
         }
         if (insert.kind === "BY_BASE_MODEL") {
             this._compositeStack.current.add("\n");
@@ -364,18 +359,12 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             }
         }
         if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "EXPLICIT") {
-            this._compositeStack.current.add("\nreturning");
-            using _11 = this._compositeStack.with(new Scope("COMMA"));
-            const prefix = this.sqlClient.driver.returningStrategy.prefix;
-            const realPrefix = prefix != null ? `${prefix}.` : "";
-            for (const returnedProp of insert.returnedProps) {
-                this._compositeStack.current.separator();
-                if (returnedProp === INSERTED_FLAG) {
-                    (insertConflict as any).insertFlagRender!(this._nodeRenderContext);
-                } else {
-                    this._compositeStack.current.add(realPrefix).add((returnedProp.toStorage(this._strategy) as spi.Column).name);
-                }
-            }
+            this._visitReturnedProps(
+                "returning", 
+                insert.returnedProps, 
+                this.sqlClient.driver.returningStrategy.prefix,
+                undefined
+            )
         }
     }
 
@@ -451,16 +440,12 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
 
         if (merge.returnedProps != null) {
-            this._compositeStack.current.add("\nreturning");
-            using _10 = this._compositeStack.with(new Scope("COMMA"));
-            for (const returnedProp of merge.returnedProps) {
-                this._compositeStack.current.separator();
-                if (returnedProp === INSERTED_FLAG) {
-                    (this.sqlClient.driver.upsertStrategy.mergeInto as any).insertFlagRender!(this._nodeRenderContext);
-                } else {
-                    this._compositeStack.current.add((returnedProp.toStorage(this._strategy) as spi.Column).name);
-                }
-            }
+            this._visitReturnedProps(
+                "returning", 
+                merge.returnedProps, 
+                this.sqlClient.driver.returningStrategy.prefix,
+                undefined
+            )
         }
     }
 
@@ -496,17 +481,14 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             }
         }
         if (update.returnedProps != null && returningStrategy.mode === "OUTPUT") {
-            this._compositeStack.current.add("\noutput ");
-            using _ = this._compositeStack.with(new Scope("COMMA"));
-            const prefix = returningStrategy.prefix;
-            for (const prop of update.returnedProps) {
-                this._compositeStack.current.separator();
-                const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
-                if (prefix != null) {
-                    this._compositeStack.current.add(prefix).add(".");
-                }
-                this._compositeStack.current.add(column.name);
-            }
+            this._visitReturnedProps(
+                "output", 
+                update.returnedProps, 
+                returningStrategy.prefix,
+                updateStrategy.unqualifiedPrimaryTable
+                    ? undefined
+                    : update.tables[0]
+            )
         }
         if (updateStrategy.rootTableUnderFrom) {
             this._compositeStack.current.add("\nfrom ");
@@ -523,21 +505,14 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             update.wherePred.accept(this);
         }
         if (update.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
-            this._compositeStack.current.add("\nreturning ");
-            using _ = this._compositeStack.with(new Scope("COMMA"));
-            for (const prop of update.returnedProps) {
-                this._compositeStack.current.separator();
-                if (updateStrategy.unqualifiedPrimaryTable) {
-                    const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
-                    this._compositeStack.current.add(column.name);
-                } else {
-                    const table = update.tables[0]!;
-                    const propExpr = table instanceof spi.AbstractEntityTable
-                        ? (table as spi.AbstractEntityTable).__expression(prop as spi.EntityProp)
-                        : (table as spi.AbstractAssociationTable).__expression(prop as spi.AssociationProp);
-                    (propExpr as any as spi.Node).accept(this);
-                }
-            }
+            this._visitReturnedProps(
+                "returning", 
+                update.returnedProps, 
+                returningStrategy.prefix,
+                updateStrategy.unqualifiedPrimaryTable
+                    ? undefined
+                    : update.tables[0]
+            )
         }
     }
 
@@ -552,13 +527,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             this._compositeStack.current.add(new TableAlias(realTables[0]!))
         }
         if (del.returnedProps != null && returningStrategy.mode === "OUTPUT") {
-            this._compositeStack.current.add("\noutput ");
-            using _ = this._compositeStack.with(new Scope("COMMA"));
-            for (const prop of del.returnedProps) {
-                this._compositeStack.current.separator();
-                const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
-                this._compositeStack.current.add("deleted.").add(column.name);
-            }
+            this._visitReturnedProps("output", del.returnedProps, returningStrategy.deletedPrefix, undefined);
         }
         if (deleteStrategy.secondTableOperator === "COMMA") {
             this._compositeStack.current.add("\nfrom ");
@@ -587,15 +556,36 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             wherePred.accept(this);
         }
         if (del.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
-            this._compositeStack.current.add("\nreturning ");
+            this._visitReturnedProps("returning", del.returnedProps, returningStrategy.deletedPrefix, undefined);
+        }
+    }
+
+    private _visitReturnedProps(
+        keyword: string,
+        returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
+        prefix: string | undefined,
+        explicitTable: spi.AbstractTable | undefined
+    ) {
+        if (returnedProps != null) {
+            this._compositeStack.current.add("\n").add(keyword).add(" ");
             using _ = this._compositeStack.with(new Scope("COMMA"));
-            const prefix = returningStrategy.prefix;
-            for (const prop of del.returnedProps) {
-                const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
-                this._compositeStack.current
-                    .separator()
-                    .add(prefix != null ? `${prefix}.` : "")
-                    .add(column.name);
+            for (const returnedProp of returnedProps) {
+                this._compositeStack.current.separator();
+                if (returnedProp === INSERTED_FLAG) {
+                    (this.sqlClient.driver.upsertStrategy.mergeInto as any).insertFlagRender!(this._nodeRenderContext);
+                } else if (prefix != null) {
+                    this._compositeStack.current
+                        .add(prefix)
+                        .add(".")
+                        .add((returnedProp.toStorage(this._strategy) as spi.Column).name);
+                } else if (explicitTable != null) {
+                    const propExpr = explicitTable instanceof spi.AbstractEntityTable
+                        ? (explicitTable as spi.AbstractEntityTable).__expression(returnedProp as spi.EntityProp)
+                        : (explicitTable as spi.AbstractAssociationTable).__expression(returnedProp as spi.AssociationProp);
+                    (propExpr as any as spi.Node).accept(this);
+                } else {
+                    this._compositeStack.current.add((returnedProp.toStorage(this._strategy) as spi.Column).name);
+                }
             }
         }
     }

@@ -79,7 +79,8 @@ export class SqlServerDriver extends AbstractDriver {
             batchSupported: true,
             insertedFlagSupported: false,
             getter: undefined,
-            prefix: "inserted"
+            prefix: "inserted",
+            deletedPrefix: "deleted"
         };
     }
 

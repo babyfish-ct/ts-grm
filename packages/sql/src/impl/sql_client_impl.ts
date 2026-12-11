@@ -305,6 +305,12 @@ export class SqlClientImpl implements SqlClientImplementor {
                     `this is the only way to associate the primary table (the first table) of the UPDATE statement with other tables.`
                 );
                 break;
+            default:
+                if (tables.length > 1) {
+                    tables[0] = tables[0]!.__disableJoin(
+                        `Once multiple models are passed to "createUpdate", the first table object no longer supports JOIN.`
+                    );
+                }
         }
         const mutableUpdate = new MutableUpdateImpl(args[0] as AnyModel | AnyAssociationModel);
         const fnArgs: Array<any> = [ mutableUpdate, ...tables ];
@@ -368,6 +374,10 @@ export class SqlClientImpl implements SqlClientImplementor {
                     `this is the only way to associate the primary table (the first table) of the DELETE statement with other tables.`
                 );
             }
+        } else if (tables.length > 1) {
+            tables[0] = tables[0]!.__disableJoin(
+                `Once multiple models are passed to "createDelete", the first table object no longer supports JOIN.`
+            );
         }
         const fn = args[args.length - 1] as Function;
         const predicate = fn.apply(undefined, tables);

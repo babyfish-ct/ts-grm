@@ -98,6 +98,7 @@ export interface ReturningStrategy {
     readonly insertedFlagSupported: boolean;
     readonly getter: DataGetter | undefined;
     readonly prefix: string | undefined;
+    readonly deletedPrefix: string | undefined;
 }
 
 export interface UpdateStrategy {

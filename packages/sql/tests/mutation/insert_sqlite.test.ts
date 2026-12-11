@@ -20,7 +20,7 @@ describe("InsertSqliteTest", () => {
                     ["PaperBook", "Cockroach DB Guide", 1, 67.9, "2"],
                     ["PaperBook", "TiDB Guide", 1, 67.9, "2"]
                 )
-                .returning("id")
+                .returning ("id")
                 .execute();
         });
         sqlRecord.assert({
@@ -35,7 +35,7 @@ describe("InsertSqliteTest", () => {
                 values
                     (?, ?, ?, ?, ?),
                     (?, ?, ?, ?, ?)
-                returning
+                returning 
                     ID
             `,
             args: [
@@ -88,7 +88,7 @@ describe("InsertSqliteTest", () => {
                 from BOOK tb_1_
                 where 
                     tb_1_.EDITION = ?
-                returning
+                returning 
                     ID,
                     NAME,
                     EDITION
@@ -149,7 +149,7 @@ describe("InsertSqliteTest", () => {
                     STORE_ID
                 )
                 select * from __inserted_source
-                returning
+                returning 
                     ID,
                     NAME,
                     EDITION
@@ -228,7 +228,7 @@ describe("InsertSqliteTest", () => {
                 from LEARNING_LINK tb_1_
                 where 
                     tb_1_.COURSE_ID = ?
-                returning
+                returning 
                     book_id,
                     author_id
             `,
@@ -260,7 +260,7 @@ describe("InsertSqliteTest", () => {
                 )
                 values
                     (?, ?, ?, ?)
-                returning
+                returning 
                     ID
             `,
             args: ["MacBook", 2, 1, 2],
@@ -340,7 +340,7 @@ describe("InsertSqliteTest", () => {
                 ) do update set
                     PRICE = PRICE + excluded.PRICE,
                     STORE_ID = excluded.STORE_ID
-                returning
+                returning 
                     ID
             `,
             args: [
@@ -385,7 +385,7 @@ describe("InsertSqliteTest", () => {
                     NAME,
                     EDITION
                 ) do update set /* fake update */ EDITION = excluded.EDITION
-                returning
+                returning 
                     ID
             `,
             args: [
@@ -430,7 +430,7 @@ describe("InsertSqliteTest", () => {
                     NAME,
                     EDITION
                 ) do nothing
-                returning
+                returning 
                     ID
             `,
             args: [
@@ -478,7 +478,7 @@ describe("InsertSqliteTest", () => {
                     book_id,
                     author_id
                 ) do update set /* fake update */ book_id = excluded.book_id
-                returning
+                returning 
                     book_id,
                     author_id
             `,
@@ -529,7 +529,7 @@ describe("InsertSqliteTest", () => {
                     book_id,
                     author_id
                 ) do nothing
-                returning
+                returning 
                     book_id,
                     author_id
             `,

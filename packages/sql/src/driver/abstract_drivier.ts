@@ -93,7 +93,8 @@ export abstract class AbstractDriver implements Driver {
             batchSupported: true,
             insertedFlagSupported: true,
             getter: undefined,
-            prefix: undefined
+            prefix: undefined,
+            deletedPrefix: undefined
         };
     }
 

@@ -69,7 +69,7 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
                         __merged_source.PRICE,
                         __merged_source.STORE_ID
                     )
-                returning
+                returning 
                     ID,
                     merge_action() = 'INSERT'
             `,

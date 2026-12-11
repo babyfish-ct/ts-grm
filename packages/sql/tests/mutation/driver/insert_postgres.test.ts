@@ -37,7 +37,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertPostgresTest", () => {
                     unnest($3::integer[]) EDITION,
                     unnest($4::numeric(10, 2)[]) PRICE,
                     unnest($5::bigint[]) STORE_ID
-                returning
+                returning 
                     ID
             `,
             args: [

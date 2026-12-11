@@ -66,7 +66,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertSqlServerTest", () => {
                     PRICE,
                     STORE_ID
                 )
-                output
+                output 
                     inserted.ID
                 select * from openjson(@p1)
                 with(

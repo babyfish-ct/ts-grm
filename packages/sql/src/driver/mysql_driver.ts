@@ -138,7 +138,8 @@ export class MySqlDriver extends AbstractDriver {
             batchSupported: false,
             insertedFlagSupported: false,
             getter: (row, _1, _2) => (row as any).insertId,
-            prefix: undefined
+            prefix: undefined,
+            deletedPrefix: undefined
         };
     }
 }
