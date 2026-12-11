@@ -124,7 +124,7 @@ export class MySqlDriver extends AbstractDriver {
 
     override get deleteStrategy(): DeleteStragtegy {
         return {
-            secondTableOperator: "COMMA",
+            secondTableOperator: "NONE",
             joinable: true,
             unqualifiedPrimaryTable: false,
             returnable: false,

@@ -551,6 +551,15 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         if (deleteStrategy.aliasRequired) {
             this._compositeStack.current.add(new TableAlias(realTables[0]!))
         }
+        if (del.returnedProps != null && returningStrategy.mode === "OUTPUT") {
+            this._compositeStack.current.add("\noutput ");
+            using _ = this._compositeStack.with(new Scope("COMMA"));
+            for (const prop of del.returnedProps) {
+                this._compositeStack.current.separator();
+                const column = prop.toStorage(this.sqlClient.strategy) as spi.Column;
+                this._compositeStack.current.add("deleted.").add(column.name);
+            }
+        }
         if (deleteStrategy.secondTableOperator === "COMMA") {
             this._compositeStack.current.add("\nfrom ");
             using _ = this._compositeStack.with(new Scope("COMMA"));

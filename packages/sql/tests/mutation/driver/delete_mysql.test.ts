@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
+import { useMySqlClientWithData } from "../../data_utils";
+import { setRollbackOnly } from "../utils";
+import { dsl, err } from "@ts-grm/core";
+import { AUTHOR, BOOK, BOOK_STORE } from "../../model/model";
+
+describe.runIf(isExternalDbTestEnabled)("DeleteMySqlTest", () => {
+
+    const sqlRecord = newSqlRecord();
+
+    const sqlClient = useMySqlClientWithData(sqlRecord);
+
+    it("deleteBySelfFailed", () => {
+        expect(() => {
+            sqlClient.createDelete(BOOK, _ => undefined).returning("id");
+        }).toThrow(
+            new err.StateError(
+                "The current database (MySql) does not support the RETURNING clause in UPDATE statements."
+            )
+        );
+    });
+
+    it("deleteBySelf", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return sqlClient
+                .createDelete(dsl.associationModel(BOOK, "authors"), association => {
+                    return association.targetId.eq(2)
+                })
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                delete tb_1_
+                from 
+                    book_author_mapping tb_1_
+                where 
+                    tb_1_.author_id = ?
+            `,
+            args: [2],
+            purpose: "delete(AUTO)"
+        });
+        expect(result).toEqual({ 
+            affectedRowCount: 3 
+        });
+    });
+
+    it("deleteByParentFailed", () => {
+        expect(() => {
+            sqlClient.createDelete(BOOK, BOOK_STORE, (_1, _2) => undefined);
+        }).toThrow(
+            new err.ArgumentError(
+                "\"createUpdate\" does not accept multiple models. " +
+                "The current database (MySql) uses the JOIN strategy for DELETE statements, " +
+                "so please pass only the primary model as the argument and build the joined tables from the primary table."
+            )
+        );
+    });
+
+    it("deleteByParent", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return sqlClient
+                .createDelete(dsl.associationModel(BOOK, "authors"), (association) => {
+                    return dsl.and(
+                        association.target().name().firstName.eq("Alex"),
+                    )
+                })
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                delete tb_1_
+                from 
+                    book_author_mapping tb_1_
+                    inner join AUTHOR tb_2_ on 
+                        tb_1_.author_id = tb_2_.ID
+                where 
+                    tb_2_.FIRST_NAME = ?
+            `,
+            args: ["Alex"],
+            purpose: "delete(AUTO)"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 3
+        });
+    });
+
+    // it("deleteByDerivedTable", async () => {
+    //     const result = await sqlClient.execute(async () => {
+    //         setRollbackOnly(sqlClient);
+    //         const baseModel = dsl.derivedModel(
+    //             dsl.baseQuery(BOOK, (q, book) => {
+    //                 q.where(book.edition.eq(1))
+    //                 return q.select({
+    //                     book
+    //                 })
+    //             })
+    //         )
+    //         const assocaitonModel = dsl.associationModel(AUTHOR, "books");
+    //         return sqlClient
+    //             .createDelete(assocaitonModel, association => {
+    //                 return undefined
+    //             })
+    //             .returning("sourceId", "targetId")
+    //             .execute();
+    //     });
+    // });
+});
