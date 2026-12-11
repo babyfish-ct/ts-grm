@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newSqlRecord } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
 import { criteria, dto } from "@ts-grm/core";
-import { BOOK, ELECTRONIC_BOOK, PAPER_BOOK, TREE_NODE } from "../model/model";
+import { BOOK, COURSE, ELECTRONIC_BOOK, PAPER_BOOK, TREE_NODE } from "../model/model";
 import { SIMPLE_AUTHOR_VIEW, SIMPLE_BOOK_VIEW } from "./utils";
 
 describe("CriteriaSqliteTest", () => {
@@ -10,6 +10,52 @@ describe("CriteriaSqliteTest", () => {
     const sqlRecord = newSqlRecord();
 
     const sqlClient = useSqliteClientWithData(sqlRecord);
+
+    const COURSE_DESCRIPTION_VIEW = dto.view(COURSE, c => [
+        c.id,
+        c.description
+    ]);
+
+    it("textCriteriaAndOrder", async () => {
+        const rows = await sqlClient.findMany(COURSE_DESCRIPTION_VIEW, {
+            criteria: {
+                description: { $contains: "e" }
+            },
+            orders: "description"
+        });
+        sqlRecord.assert({
+            sql: `
+                select${" "}
+                    tb_1_.ID,
+                    tb_1_.DESCRIPTION
+                from COURSE tb_1_
+                where${" "}
+                    tb_1_.DESCRIPTION like ?
+                order by${" "}
+                    tb_1_.DESCRIPTION asc
+            `,
+            args: ["%e%"],
+            purpose: "query"
+        });
+        expect(rows).toEqual([
+            {
+                id: 2,
+                description: "Analyze classic and contemporary films from a critical perspective."
+            },
+            {
+                id: 3,
+                description: "Develop essential communication skills for professional environments."
+            },
+            {
+                id: 1,
+                description: "Explore the intersection of psychology and everyday life."
+            },
+            {
+                id: 4,
+                description: "Overview of AI concepts, algorithms, and real-world applications."
+            }
+        ]);
+    });
 
     it("simple", async () => {
         const row = await sqlClient.findOne(SIMPLE_BOOK_VIEW, {
