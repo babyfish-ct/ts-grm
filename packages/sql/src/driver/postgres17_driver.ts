@@ -25,7 +25,8 @@ export class Postgres17Driver extends PostgresDriver {
     get upsertStrategy(): UpsertStrategy {
         return {
             mergeInto: {
-                insertFlagRender: ctx => ctx.text("merge_action() = 'INSERT'")
+                insertFlagRender: ctx => ctx.text("merge_action() = 'INSERT'"),
+                semiRequired: false
             },
             insertConflict: {
                 sourceAliasRequired: true,

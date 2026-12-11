@@ -293,6 +293,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "OUTPUT") {
             this._visitReturnedProps(
+                false,
                 "output", 
                 insert.returnedProps, 
                 this.sqlClient.driver.returningStrategy.prefix,
@@ -360,6 +361,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "EXPLICIT") {
             this._visitReturnedProps(
+                false,
                 "returning", 
                 insert.returnedProps, 
                 this.sqlClient.driver.returningStrategy.prefix,
@@ -440,12 +442,19 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
 
         if (merge.returnedProps != null) {
+            const returningStrategy = this.sqlClient.driver.returningStrategy;
             this._visitReturnedProps(
-                "returning", 
+                true,
+                returningStrategy.mode === "OUTPUT" ? "output" : "returning", 
                 merge.returnedProps, 
-                this.sqlClient.driver.returningStrategy.prefix,
+                returningStrategy.prefix,
                 undefined
-            )
+            );
+        }
+
+        const mergeInto = this.sqlClient.driver.upsertStrategy.mergeInto;
+        if (typeof mergeInto === "object" && mergeInto.semiRequired) {
+            this._compositeStack.current.add(";");
         }
     }
 
@@ -482,6 +491,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (update.returnedProps != null && returningStrategy.mode === "OUTPUT") {
             this._visitReturnedProps(
+                false,
                 "output", 
                 update.returnedProps, 
                 returningStrategy.prefix,
@@ -506,6 +516,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (update.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
             this._visitReturnedProps(
+                false,
                 "returning", 
                 update.returnedProps, 
                 returningStrategy.prefix,
@@ -527,7 +538,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             this._compositeStack.current.add(new TableAlias(realTables[0]!))
         }
         if (del.returnedProps != null && returningStrategy.mode === "OUTPUT") {
-            this._visitReturnedProps("output", del.returnedProps, returningStrategy.deletedPrefix, undefined);
+            this._visitReturnedProps(false, "output", del.returnedProps, returningStrategy.deletedPrefix, undefined);
         }
         if (deleteStrategy.secondTableOperator === "COMMA") {
             this._compositeStack.current.add("\nfrom ");
@@ -556,11 +567,12 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             wherePred.accept(this);
         }
         if (del.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
-            this._visitReturnedProps("returning", del.returnedProps, returningStrategy.deletedPrefix, undefined);
+            this._visitReturnedProps(false, "returning", del.returnedProps, returningStrategy.deletedPrefix, undefined);
         }
     }
 
     private _visitReturnedProps(
+        isMerge: boolean,
         keyword: string,
         returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
         prefix: string | undefined,
@@ -572,7 +584,12 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             for (const returnedProp of returnedProps) {
                 this._compositeStack.current.separator();
                 if (returnedProp === INSERTED_FLAG) {
-                    (this.sqlClient.driver.upsertStrategy.mergeInto as any).insertFlagRender!(this._nodeRenderContext);
+                    (
+                        (isMerge 
+                            ? this.sqlClient.driver.upsertStrategy.mergeInto
+                            : this.sqlClient.driver.upsertStrategy.insertConflict
+                        ) as any
+                    ).insertFlagRender!(this._nodeRenderContext);
                 } else if (prefix != null) {
                     this._compositeStack.current
                         .add(prefix)

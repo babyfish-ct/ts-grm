@@ -71,6 +71,7 @@ export type PaginationTransformer = (
 export interface UpsertStrategy {
     readonly mergeInto: boolean | {
         readonly insertFlagRender: InsertFlagRender | undefined;
+        readonly semiRequired: boolean;
     };
     readonly insertConflict: boolean | {
         readonly sourceAliasRequired: boolean;

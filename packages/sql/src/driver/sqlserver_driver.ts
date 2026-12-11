@@ -12,7 +12,7 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { ScalarProvider, ScalarType, spi, TimeUnit } from "@ts-grm/core";
+import { INSERTED_FLAG, ScalarProvider, ScalarType, spi, TimeUnit } from "@ts-grm/core";
 import { AbstractNodeRender } from "./abstract_node_render";
 import { NodeRender, NodeRenderContext } from "./node_render";
 import { Precedence } from "@/sql/precedence";
@@ -68,7 +68,10 @@ export class SqlServerDriver extends AbstractDriver {
 
     override get upsertStrategy(): UpsertStrategy {
         return {
-            mergeInto: true,
+            mergeInto: {
+                insertFlagRender: ctx => ctx.text("$action"),
+                semiRequired: true
+            },
             insertConflict: false
         };
     }
@@ -77,8 +80,10 @@ export class SqlServerDriver extends AbstractDriver {
         return {
             mode: "OUTPUT",
             batchSupported: true,
-            insertedFlagSupported: false,
-            getter: undefined,
+            insertedFlagSupported: true,
+            getter: (row, i, prop) => prop === INSERTED_FLAG
+                ? row[i] === "INSERT"
+                : row[i],
             prefix: "inserted",
             deletedPrefix: "deleted"
         };
