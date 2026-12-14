@@ -42,6 +42,7 @@ export interface InsertContract {
 }
 
 export interface InsertConflict {
+    readonly replacedByMerge: boolean;
     readonly props: ReadonlyArray<EntityProp | AssociationProp>;
     readonly bindings: ReadonlyArray<Binding> | undefined;
     readonly targetTable: AbstractTable | undefined;
@@ -65,6 +66,8 @@ export interface MergeContract {
     readonly matchedBindings: ReadonlyArray<spi.Binding> | undefined;
 
     readonly unmatchedBindings: ReadonlyArray<spi.Binding> | undefined;
+
+    readonly isFakeUpdate: boolean;
 
     readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp | typeof INSERTED_FLAG> | undefined;
 }

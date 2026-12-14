@@ -12,24 +12,14 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { Purpose } from "@/transaction/executor";
 import { dsl, FetchRangeOptions, RootQuery, RootQueryProjection, RootQuerySelection, spi } from "@ts-grm/core";
-import { AsyncLocalStorage } from "node:async_hooks";
 import { DataRowReader } from "../data_row_reader";
 import { AtomRootQueryImpl } from "../atom_root_query_impl";
 import { MergedRootQueryImpl } from "../merged_query";
 import { buildStatement, explicitDataTypesOf } from "./sql_gen";
 import { readColumn, readColumnArray, readColumnMap } from "./column_reader";
 import { IllegalJoinFetchError } from "@/error/illegal_join_fetch";
-
-const explicitPurposeStorage = new AsyncLocalStorage<Purpose>();
-
-export function usingExplicitPurpose<R>(
-    purpose: Purpose, 
-    fn: () => Promise<R>
-): Promise<R> {
-    return explicitPurposeStorage.run(purpose, fn);
-}
+import { getExplicitPurpose } from "./util";
 
 export async function executeQuery<TProjection extends RootQueryProjection<any>>(
     query: RootQuery<TProjection>,
@@ -50,7 +40,7 @@ export async function executeQuery<TProjection extends RootQueryProjection<any>>
         const dataRows = await sqlClient.executor.executeQuery(
             sql, 
             args, 
-            explicitPurposeStorage.getStore() ?? { kind: "QUERY" }
+            getExplicitPurpose() ?? { kind: "QUERY" }
         );
         const dataRowReader = DataRowReader.of(dataRows, explicitDataTypesOf(query, options === "COUNT"));
         switch (contract.projection.kind) {

@@ -94,3 +94,5 @@ export function fakeUpdatedProp(
     }
     return result?.prop ?? conflictProps[0]!;
 }
+
+export const FAKE_UPDATE_COMMENT = " /* fake update */ ";

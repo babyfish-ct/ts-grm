@@ -38,6 +38,7 @@ import { hasAll, importedPropsOf } from "./utils";
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { OnConflictUpdateContextImpl } from "./on_conflict_update_context_impl";
 import { OnConflictEntityUpdateContext } from "@ts-grm/core";
+import { MERGED_SOURCE } from "./mutable_merge_impl";
 
 export class InsertImpl<
     TModel extends AnyModel | AnyAssociationModel
@@ -191,6 +192,14 @@ implements OnConflictEntityInsert<any, any>, OnConflictAssociationInsert<any> {
     >(
         ...conflictKeys: TConflictKeys
     ): any {
+        const upsertStrategy = this.sqlClient.driver.upsertStrategy;
+        if (!upsertStrategy.mergeInto && !upsertStrategy.insertConflict) {
+            throw new err.StateError(
+                `Cannot call the function "onConflict", the current database "${
+                    this.sqlClient.driver.name
+                }" support neither "insert ... on conflict" nor "merge"`
+            );
+        }
         const entity = entityOf(this.model);
         const keys = this.createKeys();
         const sortedConflictArr = [...conflictKeys].sort() as ReadonlyArray<string>;
@@ -213,7 +222,7 @@ implements OnConflictEntityInsert<any, any>, OnConflictAssociationInsert<any> {
                         break;
                     }
                 }
-                const insertConflict = this.sqlClient.driver.upsertStrategy.insertConflict;
+                const insertConflict = upsertStrategy.insertConflict;
                 if (typeof insertConflict === "object" && insertConflict.duplicateKeyOnly) {
                     const props = new Set(
                         this.bindings.map(b => 
@@ -292,6 +301,8 @@ class OnConflictUpdateImpl<
     TUpdatableKeys extends keyof __MutatedMembers<TModel>
 > implements OnConflictEntityUpdate<TModel, TKeys, TUpdatableKeys>, OnConflictAssociationUpdate<TModel> {
 
+    private readonly _replacedByMerge: boolean;
+
     private readonly _excludedAlias: string;
 
     constructor(
@@ -300,16 +311,21 @@ class OnConflictUpdateImpl<
         private readonly _keys: ReadonlySet<string>
     ) {
         const insertConflict = this._insertImpl.sqlClient.driver.upsertStrategy.insertConflict;
-        this._excludedAlias = typeof insertConflict === "object"
-            ? insertConflict.excludedAlias
-            : "excluded";
+        this._replacedByMerge = !insertConflict;
+        this._excludedAlias = 
+            this._replacedByMerge 
+                ? MERGED_SOURCE
+                : typeof insertConflict === "object"
+                    ? insertConflict.excludedAlias
+                    : "excluded";
     }
 
     doNothing(): Insert<TModel> {
         const conflict: spi.InsertConflict = {
+            replacedByMerge: this._replacedByMerge,
             props: this._conflictProps,
             bindings: undefined,
-            targetTable: undefined,
+            targetTable: this._createTargetTable(false),
             sourceTable: this._insertImpl.entity.table(undefined).__lock(
                 this._excludedAlias, 
                 Array.from(this._keys)
@@ -327,9 +343,10 @@ class OnConflictUpdateImpl<
 
     doFakeUpdate(): Insert<TModel> {
         const conflict: spi.InsertConflict = {
+            replacedByMerge: this._replacedByMerge,
             props: this._conflictProps,
             bindings: [],
-            targetTable: undefined,
+            targetTable: this._createTargetTable(false),
             sourceTable: this._insertImpl.entity.table(undefined).__lock(
                 this._excludedAlias, Array.from(this._keys)
             )
@@ -347,7 +364,7 @@ class OnConflictUpdateImpl<
     doUpdate(
         fn: (ctx: OnConflictEntityUpdateContext<TModel, TKeys, TUpdatableKeys>) => void
     ): Insert<TModel> {
-        const targetTable = this._insertImpl.entity.table(undefined).__lock("", Array.from(this._keys));
+        const targetTable = this._createTargetTable(true)!;
         const sourceTable = this._insertImpl.entity.table(undefined).__lock(
             this._excludedAlias, 
             Array.from(this._keys)
@@ -359,6 +376,7 @@ class OnConflictUpdateImpl<
         );
         fn(ctx);
         const conflict: spi.InsertConflict = {
+            replacedByMerge: this._replacedByMerge,
             props: this._conflictProps,
             bindings: ctx.bindings,
             targetTable,
@@ -372,6 +390,16 @@ class OnConflictUpdateImpl<
             this._insertImpl.sourceTable, 
             conflict
         );
+    }
+
+    private _createTargetTable(required: boolean): spi.AbstractTable | undefined {
+        if (this._replacedByMerge) {
+            return this._insertImpl.entity.table(undefined);
+        }
+        if (required) {
+            return this._insertImpl.entity.table(undefined).__lock("", Array.from(this._keys));
+        }
+        return undefined;
     }
 }
 

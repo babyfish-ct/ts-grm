@@ -17,6 +17,7 @@ import { spi } from "@ts-grm/core";
 import { DEFAULT_TRANSACTION_OPTIONS, MutationResult, processMutationRows } from "./utils";
 import { Composite } from "@/sql/fragment";
 import { SqlBuilder } from "@/sql/sql_builder";
+import { getExplicitPurpose } from "../query_executor/util";
 
 export function executeMerge(
     sqlClient: SqlClientImplementor,
@@ -29,7 +30,11 @@ export function executeMerge(
     const transactionManager = sqlClient.driver.transactionManager;
     return transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
         if (merge.returnedProps != null) {
-            const rows = await sqlClient.executor.executeQuery(sql, args, { kind: "MERGE"});
+            const rows = await sqlClient.executor.executeQuery(
+                sql, 
+                args, 
+                getExplicitPurpose() ?? { kind: "MERGE"}
+            );
             return {
                 affectedRowCount: rows.length,
                 rows: processMutationRows(
