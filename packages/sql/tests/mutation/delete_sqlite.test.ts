@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { newSqlRecord } from "../utils";
+import { newSqlRecord, UNKNOWN_ARG } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
-import { BOOK, BOOK_STORE } from "../model/model";
+import { BOOK, BOOK_STORE, COMMENT } from "../model/model";
 import { dsl, err } from "@ts-grm/core";
 import { setRollbackOnly } from "./utils";
 
@@ -58,6 +58,44 @@ describe("DeleteSqliteTest", () => {
             new err.StateError(
                 "Cannot create joined tables from the current table: the DELETE statement of the current database (sqlite) does not support multi-table operations."
             )
+        );
+    });
+
+    it("deleteLogically", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createDelete(COMMENT, c => c.name.ilike("%y%"))
+                .returning("id", "name")
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                update "COMMENT" 
+                set
+                    DELETED_AT = ?
+                where 
+                    lower(NAME) like ?
+                returning 
+                    ID,
+                    NAME
+            `,
+            args: [UNKNOWN_ARG, "%y%"],
+            purpose: "delete(AUTO)"
+        });
+        expect(result).toEqual({ 
+            affectedRowCount: 1, 
+            rows: [ [ 1, 'Delayed' ] ] 
+        });
+    });
+
+    it("deleteLogicallyFailed", async () => {
+        await expect(async () => {
+            await sqlClient.createDelete(BOOK, _ => undefined).execute({
+                mode: "LOGICAL"
+            });
+        }).rejects.toThrow(
+            new err.ArgumentError("The entity \"Book\" does not support logical delete")
         );
     });
 });

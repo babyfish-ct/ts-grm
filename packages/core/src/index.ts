@@ -233,7 +233,11 @@ export type  {
     MutableUpdate,
     Update,
     ReturnedUpdate,
-    Delete,
-    ReturnedDelete,
-    DeleteMode
+    Delete, 
+    ReturnedDelete, 
+    DeleteOptions, 
+    ReturnableDeleteOptions, 
+    DeleteMode,
+    DissociateAction,
+    NullableDissociateAction 
 } from "./dsl";

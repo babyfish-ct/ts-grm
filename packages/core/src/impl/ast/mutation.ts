@@ -99,8 +99,6 @@ export interface DeleteContract {
     readonly wherePred: AbstractPred | undefined;
 
     readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp> | undefined;
-
-    readonly mode: DeleteMode;
 }
 
 export interface Binding {
