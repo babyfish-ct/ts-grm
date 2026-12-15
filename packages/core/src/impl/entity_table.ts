@@ -69,6 +69,8 @@ export abstract class AbstractEntityTable implements AbstractTable {
 
     private _joinDisabledReason: string | undefined = undefined;
 
+    private _lockSuspendCount = 0;
+
     constructor(
         readonly __entity: Entity,
         options: JoinOperation | ShadowAnchor | AbstractEntityTable | undefined
@@ -735,7 +737,7 @@ export abstract class AbstractEntityTable implements AbstractTable {
     }
 
     get __lockedInfo(): LockedInfo | undefined {
-        return this._lockedInfo;
+        return this._lockSuspendCount === 0 ? this._lockedInfo : undefined;
     }
 
     get __joinDisabledReason(): string | undefined {
@@ -755,6 +757,14 @@ export abstract class AbstractEntityTable implements AbstractTable {
         const cloned = Object.assign(Object.create(Object.getPrototypeOf(this)), this) as AbstractEntityTable;
         cloned._lockedInfo = { alias, partialKeys };
         return cloned;
+    }
+
+    __suspendLock(): void {
+        this._lockSuspendCount++;
+    }
+
+    __resumeLock(): void {
+        this._lockSuspendCount--;
     }
 
     __disableJoin(reason: string): AbstractEntityTable {

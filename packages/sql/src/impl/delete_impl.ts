@@ -37,6 +37,7 @@ export class DeleteImpl<
         options?: DeleteOptions
     ): Promise<MutationResult> {
         return executeDelete(
+            "",
             this._sqlClient, 
             this, 
             { 
@@ -105,6 +106,7 @@ class ReturnedDeleteImpl<
             }>
     > {
         return executeDelete(
+            "",
             this._sqlClient, 
             this, 
             {

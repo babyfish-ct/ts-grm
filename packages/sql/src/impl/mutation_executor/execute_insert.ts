@@ -37,7 +37,6 @@ export function executeInsert(
         );
     }
     const [sql, args] = buildInsertStatement(sqlClient, insert);
-    console.log(sql);
     const transactionManager = sqlClient.driver.transactionManager;
     return transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
         if (insert.returnedProps != null) {

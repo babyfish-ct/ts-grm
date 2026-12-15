@@ -29,10 +29,10 @@ describe("AssociationEntityTest", () => {
         expect(targetProp.targetKeyProp).toBe(Entity.of(AUTHOR).idProp);
         expect(sourceKeyProp.referenceKeyProp).toBe(undefined);
         expect(sourceKeyProp.referenceProp).toBe(sourceProp);
-        expect(sourceKeyProp.targetKeyProp).toBe(undefined);
+        expect(sourceKeyProp.targetKeyProp).toBe(Entity.of(BOOK).idProp);
         expect(targetKeyProp.referenceKeyProp).toBe(undefined);
         expect(targetKeyProp.referenceProp).toBe(targetProp);
-        expect(targetKeyProp.targetKeyProp).toBe(undefined);
+        expect(targetKeyProp.targetKeyProp).toBe(Entity.of(AUTHOR).idProp);
        
         const strategy = {
             namingStrategy: UPPER_SNAKE_CASE_DATABASE_NAMING_STRATEGY,
@@ -88,10 +88,10 @@ describe("AssociationEntityTest", () => {
         expect(targetProp.targetKeyProp).toBe(Entity.of(BOOK).idProp);
         expect(sourceKeyProp.referenceKeyProp).toBe(undefined);
         expect(sourceKeyProp.referenceProp).toBe(sourceProp);
-        expect(sourceKeyProp.targetKeyProp).toBe(undefined);
+        expect(sourceKeyProp.targetKeyProp).toBe(Entity.of(AUTHOR).idProp);
         expect(targetKeyProp.referenceKeyProp).toBe(undefined);
         expect(targetKeyProp.referenceProp).toBe(targetProp);
-        expect(targetKeyProp.targetKeyProp).toBe(undefined);
+        expect(targetKeyProp.targetKeyProp).toBe(Entity.of(BOOK).idProp);
        
         const strategy = {
             namingStrategy: UPPER_SNAKE_CASE_DATABASE_NAMING_STRATEGY,
@@ -149,10 +149,10 @@ describe("AssociationEntityTest", () => {
         expect(targetProp.targetKeyProp).toBe(Entity.of(TAG).idProp);
         expect(sourceKeyProp.referenceKeyProp).toBe(undefined);
         expect(sourceKeyProp.referenceProp).toBe(sourceProp);
-        expect(sourceKeyProp.targetKeyProp).toBe(undefined);
+        expect(sourceKeyProp.targetKeyProp).toBe(Entity.of(ORDER).idProp);
         expect(targetKeyProp.referenceKeyProp).toBe(undefined);
         expect(targetKeyProp.referenceProp).toBe(targetProp);
-        expect(targetKeyProp.targetKeyProp).toBe(undefined);
+        expect(targetKeyProp.targetKeyProp).toBe(Entity.of(TAG).idProp);
 
         const strategy = {
             namingStrategy: UPPER_SNAKE_CASE_DATABASE_NAMING_STRATEGY,
@@ -280,10 +280,10 @@ describe("AssociationEntityTest", () => {
         expect(targetProp.targetKeyProp).toBe(Entity.of(ORDER).idProp);
         expect(sourceKeyProp.referenceKeyProp).toBe(undefined);
         expect(sourceKeyProp.referenceProp).toBe(sourceProp);
-        expect(sourceKeyProp.targetKeyProp).toBe(undefined);
+        expect(sourceKeyProp.targetKeyProp).toBe(Entity.of(TAG).idProp);
         expect(targetKeyProp.referenceKeyProp).toBe(undefined);
         expect(targetKeyProp.referenceProp).toBe(targetProp);
-        expect(targetKeyProp.targetKeyProp).toBe(undefined);
+        expect(targetKeyProp.targetKeyProp).toBe(Entity.of(ORDER).idProp);
 
         const strategy = {
             namingStrategy: UPPER_SNAKE_CASE_DATABASE_NAMING_STRATEGY,
@@ -422,10 +422,10 @@ describe("AssociationEntityTest", () => {
         expect(targetProp.targetKeyProp).toBe(Entity.of(ORDER).idProp);
         expect(sourceKeyProp.referenceKeyProp).toBe(undefined);
         expect(sourceKeyProp.referenceProp).toBe(sourceProp);
-        expect(sourceKeyProp.targetKeyProp).toBe(undefined);
+        expect(sourceKeyProp.targetKeyProp).toBe(Entity.of(COMMENT).idProp);
         expect(targetKeyProp.referenceKeyProp).toBe(undefined);
         expect(targetKeyProp.referenceProp).toBe(targetProp);
-        expect(targetKeyProp.targetKeyProp).toBe(undefined);
+        expect(targetKeyProp.targetKeyProp).toBe(Entity.of(ORDER).idProp);
 
         const strategy = {
             namingStrategy: UPPER_SNAKE_CASE_DATABASE_NAMING_STRATEGY,

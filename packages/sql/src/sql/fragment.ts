@@ -300,7 +300,10 @@ export class Column extends Fragment {
         } else if (alias !== "") {
             builder.sql(alias).sql(".").sql(this._alias);
         } else {
-            builder.sql(this._alias);
+            builder
+                .sql((this.table.symbol.__entity ?? this.table.symbol.__associationEntity)!.toTableName(builder.strategy))
+                .sql(".")
+                .sql(this._alias);
         }
     }
 }

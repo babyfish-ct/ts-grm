@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { newSqlRecord, UNKNOWN_ARG } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
-import { BOOK, BOOK_STORE, COMMENT } from "../model/model";
+import { AUTHOR, BOOK, BOOK_STORE, COMMENT } from "../model/model";
 import { dsl, err } from "@ts-grm/core";
 import { setRollbackOnly } from "./utils";
 
@@ -27,7 +27,7 @@ describe("DeleteSqliteTest", () => {
                 from 
                     book_author_mapping 
                 where 
-                    author_id = ?
+                    book_author_mapping.author_id = ?
                 returning 
                     book_id,
                     author_id
@@ -75,7 +75,7 @@ describe("DeleteSqliteTest", () => {
                 set
                     DELETED_AT = ?
                 where 
-                    lower(NAME) like ?
+                    lower("COMMENT".NAME) like ?
                 returning 
                     ID,
                     NAME
@@ -97,5 +97,19 @@ describe("DeleteSqliteTest", () => {
         }).rejects.toThrow(
             new err.ArgumentError("The entity \"Book\" does not support logical delete")
         );
+    });
+
+    it("dissociate", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createDelete(AUTHOR, c => c.name().firstName.eq("Alex"))
+                .returning("id", "name.firstName", "name.lastName", "gender")
+                .execute({
+                    dissociateAction: "DELETE"
+                });
+        });
+        sqlRecord.log();
+        console.log(result);
     });
 });

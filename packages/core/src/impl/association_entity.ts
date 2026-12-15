@@ -367,6 +367,9 @@ export class AssociationPropImpl implements AssociationProp {
     }
 
     fillProps(entityProp: EntityProp) {
+        this.targetKeyProp = this.parentProp != null 
+            ? this.parentProp.targetKeyProp?.sub(this.name)
+            : entityProp;
         if (entityProp.props == null) {
             this.scalarType = entityProp.scalarType;
             this.explicitDataType = entityProp.explicitDataType;

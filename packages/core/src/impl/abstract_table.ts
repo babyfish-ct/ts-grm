@@ -67,6 +67,10 @@ export interface AbstractTable {
         partialKeys: ReadonlyArray<string> | undefined
     ): AbstractTable;
 
+    __suspendLock(): void;
+
+    __resumeLock(): void;
+
     __disableJoin(reason: string): AbstractTable;
 }
 

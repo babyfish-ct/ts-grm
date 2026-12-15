@@ -38,6 +38,8 @@ export class AbstractAssociationTable implements AbstractTable {
 
     private _joinDisabledReason: string | undefined = undefined;
 
+    private _lockSuspendCount = 0;
+
     constructor(
         readonly __associationEntity: AssociationEntity,
         readonly __joinOperation: JoinOperation | undefined
@@ -99,7 +101,7 @@ export class AbstractAssociationTable implements AbstractTable {
     }
 
     get __lockedInfo(): LockedInfo | undefined {
-        return this._lockedInfo;
+        return this._lockSuspendCount === 0 ? this._lockedInfo : undefined;
     }
 
     get __joinDisabledReason(): string | undefined {
@@ -216,6 +218,14 @@ export class AbstractAssociationTable implements AbstractTable {
         const cloned = Object.assign(Object.create(Object.getPrototypeOf(this)), this) as AbstractAssociationTable;
         cloned._lockedInfo = { alias, partialKeys };
         return cloned;
+    }
+
+    __suspendLock(): void {
+        this._lockSuspendCount++;
+    }
+
+    __resumeLock(): void {
+        this._lockSuspendCount--;
     }
 
     __disableJoin(reason: string): AbstractAssociationTable {

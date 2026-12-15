@@ -31,9 +31,9 @@ describe("UpdateSqliteTest", () => {
             sql: `
                 update BOOK 
                 set
-                    PRICE = PRICE + ?
+                    PRICE = BOOK.PRICE + ?
                 where 
-                    (NAME, EDITION) in(
+                    (BOOK.NAME, BOOK.EDITION) in(
                         (?, ?),
                         (?, ?)
                     )
@@ -85,11 +85,11 @@ describe("UpdateSqliteTest", () => {
             sql: `
                 update BOOK 
                 set
-                    PRICE = PRICE + ?
+                    PRICE = BOOK.PRICE + ?
                 from 
                     BOOK_STORE tb_1_
                 where 
-                        STORE_ID = tb_1_.ID
+                        BOOK.STORE_ID = tb_1_.ID
                     and
                         tb_1_.NAME = ?
                 returning 
@@ -137,7 +137,7 @@ describe("UpdateSqliteTest", () => {
             sql: `
                 update BOOK 
                 set
-                    PRICE = PRICE + ?
+                    PRICE = BOOK.PRICE + ?
                 from 
                     (
                         select 
@@ -148,9 +148,9 @@ describe("UpdateSqliteTest", () => {
                             tb_2_.EDITION = ?
                     ) tb_1_
                 where 
-                        EDITION = ?
+                        BOOK.EDITION = ?
                     and
-                        NAME = tb_1_.c1
+                        BOOK.NAME = tb_1_.c1
                     and
                         tb_1_.c2 < ?
                 returning 
@@ -206,13 +206,13 @@ describe("UpdateSqliteTest", () => {
                     )
                 update BOOK 
                 set
-                    PRICE = PRICE + ?
+                    PRICE = BOOK.PRICE + ?
                 from 
                     tb_1_
                 where 
-                        EDITION = ?
+                        BOOK.EDITION = ?
                     and
-                        NAME = tb_1_.c1
+                        BOOK.NAME = tb_1_.c1
                     and
                         tb_1_.c2 < ?
                 returning 

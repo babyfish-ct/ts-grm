@@ -338,7 +338,7 @@ describe("InsertSqliteTest", () => {
                     NAME,
                     EDITION
                 ) do update set
-                    PRICE = PRICE + excluded.PRICE,
+                    PRICE = BOOK.PRICE + excluded.PRICE,
                     STORE_ID = excluded.STORE_ID
                 returning 
                     ID

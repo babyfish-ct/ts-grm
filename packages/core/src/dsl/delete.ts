@@ -1,4 +1,4 @@
-import { AnyAssociationModel, AnyModel, CascadeType, MutationResult } from "..";
+import { AnyAssociationModel, AnyModel, MutationResult } from "..";
 import { __MutatedMembers, __MutatedReturn } from "./mutate_internal_types";
 import { AtLeastOne, MutationResultWithData } from "./utils";
 

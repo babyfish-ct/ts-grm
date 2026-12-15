@@ -126,7 +126,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertMySqlTest", () => {
                     (?, ?, ?, ?, ?),
                     (?, ?, ?, ?, ?)
                 on duplicate key update 
-                    PRICE = PRICE + values(PRICE),
+                    PRICE = BOOK.PRICE + values(PRICE),
                     STORE_ID = values(STORE_ID)
             `,
             args: [
@@ -169,7 +169,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertMySqlTest", () => {
                         (?, ?, ?, ?, ?)
                     on duplicate key update 
                         ID = last_insert_id(ID),
-                        PRICE = PRICE + values(PRICE),
+                        PRICE = BOOK.PRICE + values(PRICE),
                         STORE_ID = values(STORE_ID)
                 `,
                 args: ['PaperBook', 'GraphQL in Action', 3, 69.9, '2'],
@@ -188,7 +188,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertMySqlTest", () => {
                         (?, ?, ?, ?, ?)
                     on duplicate key update 
                         ID = last_insert_id(ID),
-                        PRICE = PRICE + values(PRICE),
+                        PRICE = BOOK.PRICE + values(PRICE),
                         STORE_ID = values(STORE_ID)
                 `,
                 args: ['PaperBook', 'Cockroach DB', 4, 69.9, '2'],

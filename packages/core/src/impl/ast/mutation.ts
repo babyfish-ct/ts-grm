@@ -20,7 +20,6 @@ import { EntityProp } from "../entity_prop";
 import { AssociationEntity, AssociationProp } from "../association_entity";
 import { AnyModel, spi } from "@/index";
 import { Entity } from "../entity";
-import { DeleteMode } from "@/dsl/delete";
 
 export interface InsertContract {
 
