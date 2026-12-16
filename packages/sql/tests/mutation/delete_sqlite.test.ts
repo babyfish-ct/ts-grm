@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { newSqlRecord, UNKNOWN_ARG } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
-import { AUTHOR, BOOK, BOOK_STORE, COMMENT } from "../model/model";
-import { dsl, err } from "@ts-grm/core";
+import { AUTHOR, BOOK, BOOK_STORE, COMMENT, ORDER } from "../model/model";
+import { dsl, err, spi } from "@ts-grm/core";
 import { setRollbackOnly } from "./utils";
 
 describe("DeleteSqliteTest", () => {
@@ -109,7 +109,224 @@ describe("DeleteSqliteTest", () => {
                     dissociateAction: "DELETE"
                 });
         });
-        sqlRecord.log();
-        console.log(result);
+        sqlRecord.assert(
+            {
+                sql: `
+                    delete 
+                    from 
+                        book_author_mapping 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from AUTHOR tb_1_
+                            where 
+                                    tb_1_.ID = book_author_mapping.author_id
+                                and
+                                    tb_1_.FIRST_NAME = ?
+                        )
+                `,
+                args: ["Alex"],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
+                    delete 
+                    from 
+                        AUTHOR 
+                    where 
+                        AUTHOR.FIRST_NAME = ?
+                    returning 
+                        ID,
+                        FIRST_NAME,
+                        LAST_NAME,
+                        GENDER
+                `,
+                args: ["Alex"],
+                purpose: "delete(AUTO)"
+            }
+        );
+        expect(result).toEqual({ 
+            affectedRowCount: 1, 
+            rows: [ 
+                [ 2, 'Alex', 'Banks', 'MALE' ] 
+            ]
+        });
+    });
+
+    it("dissociateByBackRef", async () => {
+        expect(spi.Entity.of(ORDER).prop("comments").oppositeProp).toBe(undefined);
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createDelete(COMMENT, c => c.name.eq("Delayed"))
+                .returning("id", "name")
+                .execute({
+                    mode: "PHYSICAL",
+                    dissociateAction: "DELETE"
+                });
+        });
+        sqlRecord.assert(
+            {
+                sql: `
+                    delete 
+                    from 
+                        ORDER_COMMENT_MAPPING 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from "COMMENT" tb_1_
+                            where 
+                                    tb_1_.ID = ORDER_COMMENT_MAPPING.COMMENT_ID
+                                and
+                                    tb_1_.NAME = ?
+                                and
+                                    tb_1_.DELETED_AT is null
+                        )
+                `,
+                args: ['Delayed'],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
+                    delete 
+                    from 
+                        "COMMENT" 
+                    where 
+                        "COMMENT".NAME = ?
+                    returning 
+                        ID,
+                        NAME
+                `,
+                args: ['Delayed'],
+                purpose: "delete(PHYSICAL)"
+            },
+        );
+        expect(result).toEqual({ 
+            affectedRowCount: 1, 
+            rows: [ [ 1, 'Delayed' ] ] 
+        });
+    });
+
+    it("deleteDerived", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createDelete(BOOK, book => book.edition.eq(1))
+                .returning("id", "name")
+                .execute({
+                    dissociateAction: "DELETE"
+                });
+        });
+        sqlRecord.assert(
+            {
+                sql: `
+                    delete 
+                    from 
+                        PAPER_BOOK 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from BOOK 
+                            where 
+                                    BOOK.ID = PAPER_BOOK.PB_ID
+                                and
+                                    BOOK.EDITION = ?
+                        )
+                `,
+                args: [1],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
+                    delete 
+                    from 
+                        PDF_ELECTRONIC_BOOK 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from ELECTRONIC_BOOK 
+                            where 
+                                    ELECTRONIC_BOOK.EB_ID = PDF_ELECTRONIC_BOOK.PEB_ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from BOOK 
+                                        where 
+                                                BOOK.ID = ELECTRONIC_BOOK.EB_ID
+                                            and
+                                                BOOK.EDITION = ?
+                                    )
+                        )
+                `,
+                args: [1],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
+                    delete 
+                    from 
+                        ELECTRONIC_BOOK 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from BOOK 
+                            where 
+                                    BOOK.ID = ELECTRONIC_BOOK.EB_ID
+                                and
+                                    BOOK.EDITION = ?
+                        )
+                `,
+                args: [1],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
+                    delete 
+                    from 
+                        book_author_mapping 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from BOOK tb_1_
+                            where 
+                                    tb_1_.ID = book_author_mapping.book_id
+                                and
+                                    tb_1_.EDITION = ?
+                        )
+                `,
+                args: [1],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
+                    delete 
+                    from 
+                        BOOK 
+                    where 
+                        BOOK.EDITION = ?
+                    returning 
+                        ID,
+                        NAME
+                `,
+                args: [1],
+                purpose: "delete(AUTO)"
+            },
+        );
+        expect(result).toEqual({
+            affectedRowCount: 4,
+            rows: [
+                [ 1, 'Learning GraphQL' ],
+                [ 4, 'Effective TypeScript' ],
+                [ 7, 'YugabyteDB: The Definitive Guide' ],
+                [ 10, 'GraphQL in Action' ]
+            ]
+        });
     });
 });

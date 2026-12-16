@@ -60,6 +60,8 @@ export class Entity {
 
     readonly ancestors: ReadonlySet<Entity>;
 
+    private _derivedEntities: ReadonlyArray<Entity> | undefined = undefined;
+
     private _descendants: Set<Entity> | undefined = undefined;
 
     private _discriminatorValues: ReadonlyArray<string | number> | undefined = undefined;
@@ -235,10 +237,14 @@ export class Entity {
     association(
         prop: string
     ): AssociationEntity {
+        const entityProp = this.prop(prop);
+        const mappedByProp = entityProp.mappedByProp;
+        if (mappedByProp != null) {
+            return entityProp.declaringEntity!.inverseAssociation(entityProp.targetEntity!, mappedByProp.name);
+        }
         let associationMap = this._associationMap;
         let associationEntity = associationMap?.get(prop);
         if (associationEntity == null) {
-            const entityProp = this.prop(prop);
             if (entityProp.storageType !== "MIDDLE_TABLE") {
                 throw new ArgumentError(
                     `The prop "${
@@ -260,9 +266,9 @@ export class Entity {
         toThisProp: string
     ): AssociationEntity {
         const prop = parentEntity.prop(toThisProp);
-        const oppositeProp = prop.oppositeProp;
-        if (oppositeProp != null) {
-            return this.association(oppositeProp.name);
+        const mappedByProp = prop.mappedByProp;
+        if (mappedByProp != null) {
+            return this.association(mappedByProp.name);
         }
         const key = `${parentEntity.identity}.${toThisProp}`
         let inverseAssociationMap = this._inverseAssociationMap;
@@ -573,6 +579,24 @@ export class Entity {
             constraints.push(props);
         }
         return constraints;
+    }
+
+    get derivedEntities(): ReadonlyArray<Entity> {
+        let derivedEntities = this._derivedEntities;
+        if (derivedEntities == null) {
+            const derivedModels = (this.model as AnyModelImpl).derivedModels;
+            if (derivedModels == null) {
+                derivedEntities = [];
+            } else {
+                const arr: Array<Entity> = [];
+                for (const derivedModel of derivedModels) {
+                    arr.push(Entity.of(derivedModel));
+                }
+                derivedEntities = arr;
+            }
+            this._derivedEntities = derivedEntities;
+        }
+        return derivedEntities;
     }
 
     get descendants(): ReadonlySet<Entity> {

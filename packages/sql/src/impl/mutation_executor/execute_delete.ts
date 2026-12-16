@@ -13,7 +13,7 @@
  */
 
 import { SqlClientImplementor } from "@/sql_client";
-import { AnyAssociationModel, AnyModel, DeleteMode, DissociateAction, dsl, err, NullableDissociateAction, Predicate, spi } from "@ts-grm/core";
+import { AnyModel, DeleteMode, DissociateAction, dsl, err, NullableDissociateAction, Predicate, spi } from "@ts-grm/core";
 import { DEFAULT_TRANSACTION_OPTIONS, MutationResult, processMutationRows } from "./utils";
 import { Composite } from "@/sql/fragment";
 import { SqlBuilder } from "@/sql/sql_builder";
@@ -22,7 +22,6 @@ import { entityOf } from "../insert_impl";
 import { usingExplicitPurpose } from "../query_executor/util";
 import { executeUpdate } from "./execute_update";
 import { ReturnedUpdateImpl, UpdateImpl } from "../update_impl";
-import { toTable } from "../utils";
 import { DeleteImpl } from "../delete_impl";
 import { MutableSubQueryImpl } from "../mutable_sub_query_impl";
 import { AtomNumSubQueryImpl } from "../atom_sub_query_impl";
@@ -52,7 +51,8 @@ export async function executeDelete(
             () => executeUpdate(sqlClient, update, options)
         );
     }
-    await executeDissociation(contextPath, sqlClient, del, options);
+    await executeDeleteDerived(sqlClient, del, options);
+    await executeDissociate(contextPath, sqlClient, del, options);
     const [sql, args] = buildDeleteStatement(sqlClient, del);
     const transactionManager = sqlClient.driver.transactionManager;
     const purpose: DeletePurpose = {
@@ -74,7 +74,57 @@ export async function executeDelete(
     };
 }
 
-async function executeDissociation(
+async function executeDeleteDerived(
+    sqlClient: SqlClientImplementor,
+    del: spi.DeleteContract,
+    options: DeleteOptions
+): Promise<{
+    readonly [key: string]: MutationResult
+}> {
+    const entity = entityOf(del.model);
+    if (!(entity instanceof spi.Entity)) {
+        return {};
+    }
+    const tableEntity = entity.tableEntity;
+    const derivedEntities = entity.derivedEntities;
+    if (derivedEntities.length === 0) {
+        return {};
+    }
+    for (const derivedEntity of derivedEntities) {
+        if (derivedEntity.tableEntity === tableEntity) {
+            continue;
+        }
+        let table = derivedEntity.table(undefined);
+        if (!sqlClient.driver.deleteStrategy.aliasRequired) {
+            table = table.__lock("", undefined);
+        }
+        const mutableQuery = new MutableSubQueryImpl(del.tables);
+        mutableQuery
+            .where(superExists(table, del.tables[0]!))
+            .where(del.wherePred as Predicate | undefined);
+        const subQuery = new AtomNumSubQueryImpl(
+            mutableQuery, 
+            mutableQuery.select(dsl.constant(1)),
+            undefined
+        );
+
+        const deepDel = new DeleteImpl(
+            sqlClient,
+            derivedEntity.model,
+            [table],
+            dsl.exists(subQuery) as spi.AbstractPred | undefined
+        );
+        await executeDelete(
+            "",
+            sqlClient, 
+            deepDel, 
+            { ...options, mode: "PHYSICAL" }
+        );
+    }
+    return {};
+}
+
+async function executeDissociate(
     contextPath: string,
     sqlClient: SqlClientImplementor,
     del: spi.DeleteContract,
@@ -91,36 +141,17 @@ async function executeDissociation(
     }
     del.tables[0]!.__suspendLock();
     try {
-        const tableEntity = entity.tableEntity;
-        for (const prop of entity.allPropMap.values()) {
-            if (prop.associationType == null || prop.declaringEntity.tableEntity !== tableEntity) {
-                continue;
+        const backProps = await collectBackProps(sqlClient, entity);
+        for (const backProp of backProps) {
+            const dissociatedEntity = backProp.declaringEntity as spi.Entity | spi.AssociationEntity;
+            let table = dissociatedEntity.table(undefined);
+            if (!sqlClient.driver.deleteStrategy.aliasRequired) {
+                table = table.__lock("", undefined);
             }
-            let model: AnyModel | AnyAssociationModel;
-            let table: spi.AbstractTable;
-            let predicate: Predicate;
-            if (prop.storageType === "MIDDLE_TABLE") {
-                model = dsl.associationModel(del.model as AnyModel, prop.name);
-                const associationEntity = spi.AssociationEntity.of(model);
-                table = toTable(model);
-                if (!sqlClient.driver.deleteStrategy.aliasRequired) {
-                    table = table.__lock("", undefined);
-                }
-                predicate = dependencyExists(table, del.tables[0]!, associationEntity.sourceKeyProp);
-            } else if (prop.mappedByProp != null) {
-                const childEntity = prop.targetEntity!;
-                model = childEntity.model;
-                table = toTable(childEntity.model);
-                if (!sqlClient.driver.deleteStrategy.aliasRequired) {
-                    table = table.__lock("", undefined);
-                }
-                predicate = dependencyExists(table, del.tables[0]!, prop.mappedByProp!.referenceKeyProp!);
-            } else {
-                return {};  
-            }
-            
             const mutableQuery = new MutableSubQueryImpl(del.tables);
-            mutableQuery.where(predicate).where(del.wherePred as Predicate | undefined);
+            mutableQuery
+                .where(dependencyExists(table, del.tables[0]!, backProp))
+                .where(del.wherePred as Predicate | undefined);
             const subQuery = new AtomNumSubQueryImpl(
                 mutableQuery, 
                 mutableQuery.select(dsl.constant(1)),
@@ -128,23 +159,69 @@ async function executeDissociation(
             );
             const deepDel = new DeleteImpl(
                 sqlClient,
-                model,
+                dissociatedEntity.model,
                 [table],
                 dsl.exists(subQuery) as spi.AbstractPred | undefined
             );
             await executeDelete(
                 contextPath === ""
-                    ? prop.name
-                    : `${contextPath}.${prop.name}`,
+                    ? backProp.name
+                    : `${contextPath}.${backProp.name}`,
                 sqlClient, 
                 deepDel, 
-                options
+                { ...options, mode: "PHYSICAL" }
             );
         }
     } finally {
         del.tables[0]!.__resumeLock();
     }
     return {};
+}
+
+async function collectBackProps(
+    sqlClient: SqlClientImplementor,
+    entity: spi.Entity
+): Promise<ReadonlyArray<spi.EntityProp | spi.AssociationProp>> {
+    const backProps = new Set<spi.EntityProp | spi.AssociationProp>();
+    const tableEntity = entity.tableEntity;
+    for (const prop of entity.allPropMap.values()) {
+        if (prop.associationType == null 
+            || prop.declaringEntity.tableEntity !== tableEntity 
+            || prop.middleEntity != null
+        ) {
+            continue;
+        }
+        if (prop.storageType === "MIDDLE_TABLE") {
+            const model = dsl.associationModel(entity.model as AnyModel, prop.name);
+            const associationEntity = spi.AssociationEntity.of(model);
+            backProps.add(associationEntity.sourceKeyProp);
+        } else if (prop.mappedByProp != null) {
+            backProps.add(prop.mappedByProp.referenceKeyProp!);
+        }
+    }
+    const entityManager = sqlClient.options.entityManager;
+    if (entityManager != null) {
+        for (const otherEntity of await entityManager.entities()) {
+            if (otherEntity !== entity) {
+                for (const backProp of otherEntity.allPropMap.values()) {
+                    if (backProp.associationType == null 
+                        || backProp.targetEntity!.tableEntity !== tableEntity 
+                        || backProp.middleEntity != null
+                    ) {
+                        continue;
+                    }
+                    if (backProp.storageType === "MIDDLE_TABLE") {
+                        const model = (dsl.associationModel(backProp.declaringEntity!.model as AnyModel, backProp.name) as any).inversedModel;
+                        const associationEntity = spi.AssociationEntity.of(model);
+                        backProps.add(associationEntity.sourceKeyProp);
+                    } else if (backProp.mappedByProp == null) {
+                        backProps.add(backProp.referenceKeyProp!);
+                    }
+                }
+            }
+        }
+    }
+    return Array.from(backProps);
 }
 
 function dependencyExists(
@@ -156,6 +233,20 @@ function dependencyExists(
         const expr = (table as any).__expression(p);
         const dependencyExpr = (dependencyTable as any).__expression(p.targetKeyProp);
         return dependencyExpr.eq(expr);
+    });
+    return dsl.and(...predicates)!;
+}
+
+function superExists(
+    table: spi.AbstractTable,
+    superTable: spi.AbstractTable,
+): Predicate {
+    const idProp = table.__entity!.idProp;
+    const superEntity = superTable.__entity;
+    const predicates = idProp.scalarProps!.map(p => {
+        const expr = (table as any).__expression(p);
+        const superExpr = (superTable as any).__expression(superEntity?.expandedPropMap.get(p.path));
+        return superExpr.eq(expr);
     });
     return dsl.and(...predicates)!;
 }
