@@ -16,7 +16,7 @@ describe.runIf(isExternalDbTestEnabled)("DeleteMySqlTest", () => {
             sqlClient.createDelete(BOOK, _ => undefined).returning("id");
         }).toThrow(
             new err.StateError(
-                "The current database (MySql) does not support the RETURNING clause in UPDATE statements."
+                "The current database (MySql) does not support the RETURNING clause in DELETE statements."
             )
         );
     });

@@ -60,7 +60,7 @@ export class DeleteImpl<
         const driver = this._sqlClient.driver;
         if (!driver.updateStrategy.returnable) {
             throw new err.StateError(
-                `The current database (${driver.name}) does not support the RETURNING clause in UPDATE statements.`
+                `The current database (${driver.name}) does not support the RETURNING clause in DELETE statements.`
             );
         }
         const returnedProps = mutatedPropsOf(this.model, keys as ReadonlyArray<string>);
