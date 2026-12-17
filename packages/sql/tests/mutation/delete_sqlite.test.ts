@@ -332,7 +332,87 @@ describe("DeleteSqliteTest", () => {
                     dissociateAction: "DELETE"
                 });
         });
-        sqlRecord.log();
-        console.log(result);
+        sqlRecord.assert(
+            {
+                sql: `
+                    delete 
+                    from 
+                        PDF_ELECTRONIC_BOOK 
+                    where 
+                        PDF_ELECTRONIC_BOOK.PDF_VERSION = ?
+                    returning 
+                        PEB_ID,
+                        PDF_VERSION
+                `,
+                args: ["2.0"],
+                purpose: "delete(AUTO)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ELECTRONIC_BOOK 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from PDF_ELECTRONIC_BOOK tb_1_
+                            where 
+                                    ELECTRONIC_BOOK.EB_ID = tb_1_.PEB_ID
+                                and
+                                    tb_1_.PDF_VERSION = ?
+                        )
+                `,
+                args: ["2.0"],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        book_author_mapping 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from BOOK tb_1_
+                            where 
+                                    tb_1_.ID = book_author_mapping.book_id
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from PDF_ELECTRONIC_BOOK tb_2_
+                                        where 
+                                                tb_1_.ID = tb_2_.PEB_ID
+                                            and
+                                                tb_2_.PDF_VERSION = ?
+                                    )
+                        )
+                `,
+                args: ["2.0"],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        BOOK 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from PDF_ELECTRONIC_BOOK tb_1_
+                            where 
+                                    BOOK.ID = tb_1_.PEB_ID
+                                and
+                                    tb_1_.PDF_VERSION = ?
+                        )
+                `,
+                args: ["2.0"],
+                purpose: "delete(PHYSICAL)"
+            }
+        );
+        expect(result).toEqual({
+            affectedRowCount: 3,
+            rows: [ [ 10, '2.0' ], [ 11, '2.0' ], [ 12, '2.0' ] ]
+        });
     });
 });
