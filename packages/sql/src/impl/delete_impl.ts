@@ -15,7 +15,7 @@
 import { SqlClientImplementor } from "@/sql_client";
 import { __MutatedMembers, __MutatedReturn, AnyAssociationModel, AnyModel, AtLeastOne, Delete, DeleteOptions, err, MutationResult, MutationResultWithData, ReturnableDeleteOptions, ReturnedDelete, spi } from "@ts-grm/core";
 import { mutatedPropsOf } from "./utils";
-import { executeDelete } from "./mutation_executor/execute_delete";
+import { DeleteContext, executeDelete } from "./mutation_executor/execute_delete";
 
 export class DeleteImpl<
     TModel extends AnyModel | AnyAssociationModel
@@ -37,9 +37,8 @@ export class DeleteImpl<
         options?: DeleteOptions
     ): Promise<MutationResult> {
         return executeDelete(
-            "",
             this._sqlClient, 
-            this, 
+            new DeleteContext(this, undefined), 
             { 
                 mode: options?.mode ?? "AUTO",
                 dissociateAction: options?.dissociateAction ?? "NONE",
@@ -106,9 +105,8 @@ class ReturnedDeleteImpl<
             }>
     > {
         return executeDelete(
-            "",
             this._sqlClient, 
-            this, 
+            new DeleteContext(this, undefined), 
             {
                 mode: options?.mode ?? "AUTO",
                 dissociateAction: options?.dissociateAction ?? "NONE",

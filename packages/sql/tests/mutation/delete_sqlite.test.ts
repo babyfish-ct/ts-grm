@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { newSqlRecord, UNKNOWN_ARG } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
-import { AUTHOR, BOOK, BOOK_STORE, COMMENT, ORDER } from "../model/model";
+import { AUTHOR, BOOK, BOOK_STORE, COMMENT, ORDER, PDF_ELECTRONIC_BOOK } from "../model/model";
 import { dsl, err, spi } from "@ts-grm/core";
 import { setRollbackOnly } from "./utils";
 
@@ -229,11 +229,11 @@ describe("DeleteSqliteTest", () => {
                         exists(
                             select 
                                 1
-                            from BOOK 
+                            from BOOK tb_1_
                             where 
-                                    BOOK.ID = PAPER_BOOK.PB_ID
+                                    tb_1_.ID = PAPER_BOOK.PB_ID
                                 and
-                                    BOOK.EDITION = ?
+                                    tb_1_.EDITION = ?
                         )
                 `,
                 args: [1],
@@ -248,19 +248,11 @@ describe("DeleteSqliteTest", () => {
                         exists(
                             select 
                                 1
-                            from ELECTRONIC_BOOK 
+                            from BOOK tb_1_
                             where 
-                                    ELECTRONIC_BOOK.EB_ID = PDF_ELECTRONIC_BOOK.PEB_ID
+                                    tb_1_.ID = PDF_ELECTRONIC_BOOK.PEB_ID
                                 and
-                                    exists(
-                                        select 
-                                            1
-                                        from BOOK 
-                                        where 
-                                                BOOK.ID = ELECTRONIC_BOOK.EB_ID
-                                            and
-                                                BOOK.EDITION = ?
-                                    )
+                                    tb_1_.EDITION = ?
                         )
                 `,
                 args: [1],
@@ -275,11 +267,11 @@ describe("DeleteSqliteTest", () => {
                         exists(
                             select 
                                 1
-                            from BOOK 
+                            from BOOK tb_1_
                             where 
-                                    BOOK.ID = ELECTRONIC_BOOK.EB_ID
+                                    tb_1_.ID = ELECTRONIC_BOOK.EB_ID
                                 and
-                                    BOOK.EDITION = ?
+                                    tb_1_.EDITION = ?
                         )
                 `,
                 args: [1],
@@ -328,5 +320,19 @@ describe("DeleteSqliteTest", () => {
                 [ 10, 'GraphQL in Action' ]
             ]
         });
+    });
+
+    it("deleteSuper", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createDelete(PDF_ELECTRONIC_BOOK, book => book.pdfVersion.eq("2.0"))
+                .returning("id", "pdfVersion")
+                .execute({
+                    dissociateAction: "DELETE"
+                });
+        });
+        sqlRecord.log();
+        console.log(result);
     });
 });

@@ -27,11 +27,11 @@ import { MutableSubQueryImpl } from "../mutable_sub_query_impl";
 import { AtomNumSubQueryImpl } from "../atom_sub_query_impl";
 
 export async function executeDelete(
-    contextPath: string,
     sqlClient: SqlClientImplementor,
-    del: spi.DeleteContract,
+    ctx: DeleteContext,
     options: DeleteOptions
 ): Promise<MutationResult> {
+    const del = ctx.del;
     const entity = entityOf(del.model);
     let logical = false;
     if (options.mode === "AUTO" && entity instanceof spi.Entity) {
@@ -51,8 +51,8 @@ export async function executeDelete(
             () => executeUpdate(sqlClient, update, options)
         );
     }
-    await executeDeleteDerived(sqlClient, del, options);
-    await executeDissociate(contextPath, sqlClient, del, options);
+    await executeDeleteDerived(sqlClient, ctx, options);
+    await executeDissociate(sqlClient, ctx, options);
     const [sql, args] = buildDeleteStatement(sqlClient, del);
     const transactionManager = sqlClient.driver.transactionManager;
     const purpose: DeletePurpose = {
@@ -63,75 +63,70 @@ export async function executeDelete(
         const affectedRowCount = await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
             return await sqlClient.executor.executeUpdate(sql, args, purpose);
         });
+        await executeDeleteSuper(sqlClient, ctx, options);
         return { affectedRowCount };
     }
     const rows = await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
         return await sqlClient.executor.executeQuery(sql, args, purpose);
     });
+    await executeDeleteSuper(sqlClient, ctx, options);
     return {
         affectedRowCount: rows.length,
         rows: processMutationRows(rows, del.returnedProps, options.nullAsUndefined, undefined)
     };
 }
 
-async function executeDeleteDerived(
-    sqlClient: SqlClientImplementor,
-    del: spi.DeleteContract,
-    options: DeleteOptions
-): Promise<{
-    readonly [key: string]: MutationResult
-}> {
-    const entity = entityOf(del.model);
-    if (!(entity instanceof spi.Entity)) {
-        return {};
-    }
-    const tableEntity = entity.tableEntity;
-    const derivedEntities = entity.derivedEntities;
-    if (derivedEntities.length === 0) {
-        return {};
-    }
-    for (const derivedEntity of derivedEntities) {
-        if (derivedEntity.tableEntity === tableEntity) {
-            continue;
-        }
-        let table = derivedEntity.table(undefined);
-        if (!sqlClient.driver.deleteStrategy.aliasRequired) {
-            table = table.__lock("", undefined);
-        }
-        const mutableQuery = new MutableSubQueryImpl(del.tables);
-        mutableQuery
-            .where(superExists(table, del.tables[0]!))
-            .where(del.wherePred as Predicate | undefined);
-        const subQuery = new AtomNumSubQueryImpl(
-            mutableQuery, 
-            mutableQuery.select(dsl.constant(1)),
-            undefined
-        );
+export class DeleteContext {
 
-        const deepDel = new DeleteImpl(
-            sqlClient,
-            derivedEntity.model,
-            [table],
-            dsl.exists(subQuery) as spi.AbstractPred | undefined
-        );
-        await executeDelete(
-            "",
-            sqlClient, 
-            deepDel, 
-            { ...options, mode: "PHYSICAL" }
-        );
+    readonly parent: DeleteContext | undefined;
+
+    readonly path: DeletePath | undefined;
+
+    constructor(
+        readonly del: spi.DeleteContract,
+        options: {
+            readonly parent?: DeleteContext,
+            readonly path: DeletePath  
+        } | undefined
+    ) {
+        this.parent = options?.parent;
+        this.path = options?.path;
     }
-    return {};
+
+    get inheritanceRoot(): DeleteContext {
+        if (this.parent == null) {
+            return this;
+        }
+        const kind = this.path!.kind;
+        for (let c: DeleteContext | undefined = this; c != null; c = c.parent) {
+            if (c.path?.kind !== kind) {
+                return c;
+            }
+        }
+        throw new err.StateError(`Internal bug`);
+    }
 }
 
+export type DeletePath = DissociatePath | InheritPath;
+
+export interface DissociatePath { 
+    readonly kind: "BACK_REF";
+    readonly prop: spi.EntityProp | spi.AssociationProp;
+}
+
+export interface InheritPath {
+    readonly kind: "SUPER" | "DERIVED";
+    readonly entity: spi.Entity
+};
+
 async function executeDissociate(
-    contextPath: string,
     sqlClient: SqlClientImplementor,
-    del: spi.DeleteContract,
+    ctx: DeleteContext,
     options: DeleteOptions
 ): Promise<{
     readonly [key: string]: MutationResult
 }> {
+    const del = ctx.del;
     const entity = entityOf(del.model);
     if (!(entity instanceof spi.Entity)) {
         return {};
@@ -164,11 +159,11 @@ async function executeDissociate(
                 dsl.exists(subQuery) as spi.AbstractPred | undefined
             );
             await executeDelete(
-                contextPath === ""
-                    ? backProp.name
-                    : `${contextPath}.${backProp.name}`,
                 sqlClient, 
-                deepDel, 
+                new DeleteContext(deepDel, {
+                    parent: ctx,
+                    path: { kind: "BACK_REF", prop: backProp }
+                }), 
                 { ...options, mode: "PHYSICAL" }
             );
         }
@@ -222,6 +217,132 @@ async function collectBackProps(
         }
     }
     return Array.from(backProps);
+}
+
+async function executeDeleteDerived(
+    sqlClient: SqlClientImplementor,
+    ctx: DeleteContext,
+    options: DeleteOptions
+): Promise<{
+    readonly [key: string]: MutationResult
+}> {
+    if (ctx.path?.kind === "SUPER") {
+        return {};
+    }
+    const del = ctx.del;
+    const entity = entityOf(del.model);
+    if (!(entity instanceof spi.Entity)) {
+        return {};
+    }
+    const inheritanceRootDel = ctx.inheritanceRoot.del;
+    const tableEntity = entity.tableEntity;
+    const derivedEntities = entity.derivedEntities;
+    if (derivedEntities.length === 0) {
+        return {};
+    }
+    for (const derivedEntity of derivedEntities) {
+        if (derivedEntity.tableEntity === tableEntity) {
+            await executeDeleteDerived(
+                sqlClient,
+                new DeleteContext(del, {
+                    parent: ctx,
+                    path: { kind: "DERIVED", entity: derivedEntity } 
+                }),
+                options
+            );
+        } else {
+            let table = derivedEntity.table(undefined);
+            if (!sqlClient.driver.deleteStrategy.aliasRequired) {
+                table = table.__lock("", undefined);
+            }
+            const mutableQuery = new MutableSubQueryImpl(inheritanceRootDel.tables);
+            mutableQuery
+                .where(superExists(table, inheritanceRootDel.tables[0]!))
+                .where(inheritanceRootDel.wherePred as Predicate | undefined);
+            const subQuery = new AtomNumSubQueryImpl(
+                mutableQuery, 
+                mutableQuery.select(dsl.constant(1)),
+                undefined
+            );
+            const deepDel = new DeleteImpl(
+                sqlClient,
+                derivedEntity.model,
+                [table],
+                dsl.exists(subQuery) as spi.AbstractPred | undefined
+            );
+            inheritanceRootDel.tables[0]!.__suspendLock();
+            try {
+                await executeDelete(
+                    sqlClient, 
+                    new DeleteContext(deepDel, { 
+                        parent: ctx, 
+                        path: { kind: "DERIVED", entity: derivedEntity }
+                    }), 
+                    { ...options, mode: "PHYSICAL" }
+                );
+            } finally {
+                inheritanceRootDel.tables[0]!.__resumeLock();
+            }
+        }
+    }
+    return {};
+}
+
+async function executeDeleteSuper(
+    sqlClient: SqlClientImplementor,
+    ctx: DeleteContext,
+    options: DeleteOptions
+): Promise<{
+    readonly [key: string]: MutationResult
+}> {
+    if (ctx?.path?.kind === "DERIVED") {
+        return {};
+    }
+    const del = ctx.del;
+    const entity = entityOf(del.model);
+    if (!(entity instanceof spi.Entity)) {
+        return {};
+    }
+    const inheritanceRootDel = ctx.inheritanceRoot.del;
+    const tableEntity = entity.tableEntity;
+    for (let superEntity = entity.superEntity; superEntity != null; superEntity = superEntity.superEntity) {
+        if (superEntity.tableEntity !== tableEntity) {
+            let table = superEntity.table(undefined);
+            if (!sqlClient.driver.deleteStrategy.aliasRequired) {
+                table = table.__lock("", undefined);
+            }
+            const mutableQuery = new MutableSubQueryImpl(inheritanceRootDel.tables);
+            mutableQuery
+                .where(superExists(inheritanceRootDel.tables[0]!, table))
+                .where(inheritanceRootDel.wherePred as Predicate | undefined);
+            const subQuery = new AtomNumSubQueryImpl(
+                mutableQuery, 
+                mutableQuery.select(dsl.constant(1)),
+                undefined
+            );
+            const deepDel = new DeleteImpl(
+                sqlClient,
+                superEntity.model,
+                [table],
+                dsl.exists(subQuery) as spi.AbstractPred | undefined
+            );
+            inheritanceRootDel.tables[0]!.__suspendLock();
+            try {
+                await executeDelete(
+                    sqlClient, 
+                    new DeleteContext(deepDel, {
+                        parent: ctx,
+                        path: { kind: "SUPER", entity: superEntity }
+                    }),
+                    { ...options, mode: "PHYSICAL" }
+                );
+            } finally {
+                inheritanceRootDel.tables[0]!.__resumeLock();
+            }
+            return {};
+        }
+    }
+    return {};
 }
 
 function dependencyExists(
