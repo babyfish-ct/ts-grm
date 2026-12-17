@@ -179,6 +179,7 @@ function createMemberHandler(
     }
     if (prop.scalarType != null) {
         switch (prop.scalarType.kind) {
+            case "TEXT":
             case "STR":
                 return prop.scalarProvider != null
                     ? new ScalarMemberHandler(predicateCombinder, prop)

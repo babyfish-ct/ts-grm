@@ -1,4 +1,4 @@
-import { BOOK, BOOK_STORE, TREE_NODE } from "../model/model";
+import { BOOK, BOOK_STORE, COURSE, TREE_NODE } from "../model/model";
 import { describe, expect, it } from "vitest";
 import { __AllModelMembers, __EmbeddedPropContract, dsl, dto } from "@ts-grm/core";
 import { newSqlRecord } from "../utils";
@@ -10,6 +10,33 @@ describe("QuerySqlTest", () => {
     const sqlRecord = newSqlRecord();
 
     const sqlClient = useSqliteClientWithData(sqlRecord);
+
+    it("textFieldCanBeFilteredAndSorted", async () => {
+        const rows = await sqlClient.createQuery(COURSE, (q, course) => {
+            q.where(course.description.like("e"));
+            q.orderBy(course.description.asc());
+            return q.select(course.description);
+        }).fetchList();
+        sqlRecord.assert({
+            sql: `
+                select${" "}
+                    tb_1_.DESCRIPTION
+                from COURSE tb_1_
+                where${" "}
+                    tb_1_.DESCRIPTION like ?
+                order by${" "}
+                    tb_1_.DESCRIPTION asc
+            `,
+            args: ["%e%"],
+            purpose: "query"
+        });
+        expect(rows).toEqual([
+            "Analyze classic and contemporary films from a critical perspective.",
+            "Develop essential communication skills for professional environments.",
+            "Explore the intersection of psychology and everyday life.",
+            "Overview of AI concepts, algorithms, and real-world applications."
+        ]);
+    });
 
     it("where", async () => {
         const rows = await sqlClient.createQuery(BOOK, (q, book) => {
