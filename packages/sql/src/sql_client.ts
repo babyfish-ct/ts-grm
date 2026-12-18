@@ -46,17 +46,27 @@ export function newSqlClient(
     }
     if (finalOptions.maxJoinFetchDepth < 0) {
         throw new err.ArgumentError(
-            `"options.maxJoinFetchDepth" cannot be less thatn 0`
-        );  
-    }
-    if (finalOptions.maxJoinFetchDepth > 10) {
-        throw new err.ArgumentError(
-            `"options.maxJoinFetchDepth" cannot be greater thatn 10`
+            `"options.maxJoinFetchDepth" cannot be less than 0`
         );  
     }
     if (finalOptions.maxJoinFetchOffset < 0) {
         throw new err.ArgumentError(
-            `"options.maxJoinFetchOffset" cannot be greater thatn 10`
+            `"options.maxJoinFetchOffset" cannot be less than 0`
+        );
+    }
+    if (finalOptions.maxJoinFetchDepth > 10) {
+        throw new err.ArgumentError(
+            `"options.maxJoinFetchDepth" cannot be greater than 10`
+        );  
+    }
+    if (finalOptions.maxDissociateSubQueryDepth < 1) {
+        throw new err.ArgumentError(
+            `"options.maxDissociateSubQueryDepth" cannot be less than 1`
+        );
+    }
+    if (finalOptions.maxDissociateSubQueryDepth > 10) {
+        throw new err.ArgumentError(
+            `"options.maxDissociateSubQueryDepth" cannot be greater than 10`
         );
     }
     return new SqlClientImpl(driver, finalOptions);
@@ -96,6 +106,7 @@ function createDefaultOptions(): SqlClientOptions {
         defaultListBatchSize: 16,
         maxJoinFetchDepth: 5,
         maxJoinFetchOffset: 0,
+        maxDissociateSubQueryDepth: 2,
         sqlLogger: {
             pretty: false,
             parameter: "PLACEHOLDER"

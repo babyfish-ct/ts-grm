@@ -20,10 +20,15 @@ import { ArgumentError } from "@/error/common";
 import path from "node:path";
 import fs from "node:fs";
 import { AnyModel } from "./model";
+import { AssociationProp, EntityProp } from "@/impl";
+import { associationModel } from "@/dsl/association";
+import { AssociationEntity } from "@/impl/association_entity";
 
 export class EntityManager {
 
     private _entities: ReadonlySet<Entity> | undefined = undefined;
+
+    private _backPropMap = new Map<Entity, ReadonlyArray<EntityProp | AssociationProp>>();
 
     private constructor(
         private readonly _getter: () => Promise<ReadonlySet<Entity>>
@@ -179,6 +184,44 @@ export class EntityManager {
                 await EntityManager._loadAbs(path.join(absPath, entry), ctx);
             }
         }
+    }
+
+    async backProps(
+        entity: Entity
+    ): Promise<ReadonlyArray<EntityProp | AssociationProp>> {
+        let backProps = this._backPropMap.get(entity);
+        if (backProps == null) {
+            backProps = await this._backProps(entity);
+            this._backPropMap.set(entity, backProps);
+        }
+        return backProps;
+    }
+
+    private async _backProps(
+        entity: Entity
+    ): Promise<ReadonlyArray<EntityProp | AssociationProp>> {
+        const backProps: Array<EntityProp | AssociationProp> = [];
+        const tableEntity = entity.tableEntity;
+        for (const otherEntity of await this.entities()) {
+            if (otherEntity !== entity) {
+                for (const backProp of otherEntity.allPropMap.values()) {
+                    if (backProp.associationType == null 
+                        || backProp.targetEntity!.tableEntity !== tableEntity 
+                        || backProp.middleEntity != null
+                    ) {
+                        continue;
+                    }
+                    if (backProp.storageType === "MIDDLE_TABLE") {
+                        const model = (associationModel(backProp.declaringEntity!.model as AnyModel, backProp.name) as any).inversedModel;
+                        const associationEntity = AssociationEntity.of(model);
+                        backProps.push(associationEntity.sourceKeyProp);
+                    } else if (backProp.mappedByProp == null) {
+                        backProps.push(backProp.referenceKeyProp!);
+                    }
+                }
+            }
+        }
+        return backProps;
     }
 }
 

@@ -415,4 +415,8 @@ describe("DeleteSqliteTest", () => {
             rows: [ [ 10, '2.0' ], [ 11, '2.0' ], [ 12, '2.0' ] ]
         });
     });
+
+    it("deleteTree", async () => {
+        
+    });
 });
