@@ -1,7 +1,9 @@
-import { AnyModel, dsl, EntityManager, spi } from "@ts-grm/core";
+import { AnyModel, dsl, EntityManager, Predicate, spi } from "@ts-grm/core";
+import { MutableSubQueryImpl } from "../mutable_sub_query_impl";
+import { AtomNumSubQueryImpl } from "../atom_sub_query_impl";
 
 export async function createDeleteNode(
-    entity: spi.Entity,
+    entity: spi.Entity | spi.AssociationEntity,
     entityManager: EntityManager | undefined,
     maxDissociateSubQueryDepth: number
 ): Promise<DeleteNode> {
@@ -16,12 +18,12 @@ async function createChildNodes(
     maxDissociateSubQueryDepth: number
 ) {
     if (parent.depth > maxDissociateSubQueryDepth) {
-        parent.restart();
+        parent.__restart();
         return;
     }
     if (parent.entity instanceof spi.Entity) {
-        await createDissocateNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth);
         await createDerivedNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth);
+        await createDissocateNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth);
         await createSuperNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth);
     }
 }
@@ -37,6 +39,7 @@ async function createDissocateNodes(
         const path: DeletePath = { kind: "BACK_REF", prop: backProp };
         const deleteNode = new DeleteNode({parent, path});
         await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
+        deleteNode.__attach();
     }
 }
 
@@ -58,6 +61,7 @@ async function createDerivedNodes(
             const path: DeletePath = { kind: "DERIVED", entity: derivedEntity };
             const deleteNode = new DeleteNode({parent: inheritanceRoot, path});
             await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
+            deleteNode.__attach();
         }
     }
 }
@@ -80,6 +84,7 @@ async function createSuperNodes(
         if (tableEntity != superEntity.tableEntity) {
             const path: DeletePath = { kind: "SUPER", entity: superEntity };
             const deleteNode = new DeleteNode({parent: inheritanceRoot, path});
+            deleteNode.__attach();
             await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
             break;
         }
@@ -105,12 +110,12 @@ export class DeleteNode {
     private _mode: "NORMAL" | "QUERY" | "RESTART" = "NORMAL";
 
     constructor(
-        options: spi.Entity | {
+        options: spi.Entity | spi.AssociationEntity | {
             readonly parent: DeleteNode;
             readonly path: DeletePath;
         }
     ) {
-        if (options instanceof spi.Entity) {
+        if (options instanceof spi.Entity || options instanceof spi.AssociationEntity) {
             this.parentNode = undefined;
             this.depth = 0;
             this.entity = options;
@@ -130,11 +135,6 @@ export class DeleteNode {
                     break;
             }
             this.path = options.path;
-            if (options.path.kind === "SUPER") {
-                options.parent._postNodes.push(this);
-            } else {
-                options.parent._preNodes.push(this);
-            }
         }
     }
 
@@ -164,9 +164,49 @@ export class DeleteNode {
         };
     }
 
-    restart() {
+    predicate(
+        table: spi.AbstractEntityTable | spi.AbstractAssociationTable,
+        parentTables: ReadonlyArray<spi.AbstractTable>,
+        parentPredicate: spi.AbstractPred | undefined,
+    ): spi.AbstractPred | undefined {
+        if (parentPredicate == null) {
+            return undefined;
+        }
+        const path = this.path!;
+        const mutableQuery = new MutableSubQueryImpl(parentTables);
+        switch (path.kind) {
+            case "BACK_REF":
+                mutableQuery.where(dependencyExists(table, parentTables[0]!, path.prop));
+                break;
+            case "DERIVED":
+                mutableQuery.where(superExists(table, parentTables[0]!));
+                break;
+            case "SUPER":
+                mutableQuery.where(superExists(parentTables[0]!, table));
+                break;
+        }
+        mutableQuery.where(parentPredicate as Predicate | undefined);
+        const subQuery = new AtomNumSubQueryImpl(
+            mutableQuery, 
+            mutableQuery.select(dsl.constant(1)),
+            undefined
+        );
+        return dsl.exists(subQuery) as spi.AbstractPred | undefined;
+    }
+
+    __restart() {
         this._mode = "RESTART";
         this.parentNode!._mode = "QUERY"; 
+    }
+
+    __attach() {
+        if (this.path != null) {
+            if (this.path.kind === "SUPER") {
+                this.parentNode!._postNodes.push(this);
+            } else {
+                this.parentNode!._preNodes.push(this);
+            }
+        }
     }
 }
 
@@ -209,4 +249,31 @@ async function collectBackProps(
         } 
     }
     return Array.from(backProps);
+}
+
+function dependencyExists(
+    table: spi.AbstractTable,
+    dependencyTable: spi.AbstractTable,
+    dependencyProp: spi.EntityProp | spi.AssociationProp
+): Predicate {
+    const predicates = dependencyProp.scalarProps!.map(p => {
+        const expr = (table as any).__expression(p);
+        const dependencyExpr = (dependencyTable as any).__expression(p.targetKeyProp);
+        return dependencyExpr.eq(expr);
+    });
+    return dsl.and(...predicates)!;
+}
+
+function superExists(
+    table: spi.AbstractTable,
+    superTable: spi.AbstractTable,
+): Predicate {
+    const idProp = table.__entity!.idProp;
+    const superEntity = superTable.__entity;
+    const predicates = idProp.scalarProps!.map(p => {
+        const expr = (table as any).__expression(p);
+        const superExpr = (superTable as any).__expression(superEntity?.expandedPropMap.get(p.path));
+        return superExpr.eq(expr);
+    });
+    return dsl.and(...predicates)!;
 }

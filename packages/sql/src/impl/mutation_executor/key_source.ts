@@ -16,11 +16,12 @@ import { SqlClientImplementor } from "@/sql_client";
 import { err, Expression, Predicate, spi } from "@ts-grm/core";
 import { MutableRootQueryImpl } from "../mutable_root_query_impl";
 import { AtomRootQueryImpl } from "../atom_root_query_impl";
+import { DeletePath } from "./delete_node";
 
 export interface KeySource {
 
     reader(
-        backProp: spi.EntityProp | spi.AssociationProp
+        path: DeletePath
     ): KeyReader;
 }
 
@@ -35,12 +36,15 @@ export interface KeyReader {
 
 export async function createKeySource(
     sqlClient: SqlClientImplementor,
-    backProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp>,
+    paths: ReadonlyArray<DeletePath>,
     tables: ReadonlyArray<spi.AbstractTable>,
     predicate: spi.AbstractPred | undefined
 ): Promise<KeySource> {
     const keys = new Set<spi.EntityProp>();
-    for (const backProp of backProps) {
+    for (const path of paths) {
+        const backProp = path.kind === "BACK_REF"
+            ? path.prop.targetKeyProp!
+            : path.entity.idProp;
         for (const backScalarProp of backProp.scalarProps!) {
             keys.add(backScalarProp.targetKeyProp!);
         }
@@ -78,12 +82,15 @@ class KeySourceImpl implements KeySource {
     }
 
     reader(
-        backProp: spi.EntityProp | spi.AssociationProp
+        path: DeletePath
     ): KeyReader {
         if (!this._multiple) {
             return new SimpleKeyReaderImpl(this._rows);
         }
         let indices: Array<number> = [];
+        const backProp = path.kind === "BACK_REF"
+            ? path.prop.targetKeyProp!
+            : path.entity.idProp;
         for (const backScalarProp of backProp.scalarProps!) {
             const targetKeyProp = backScalarProp.targetKeyProp!;
             const index = this._keyIndexMap.get(targetKeyProp);

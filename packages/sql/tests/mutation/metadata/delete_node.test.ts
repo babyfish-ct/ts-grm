@@ -52,15 +52,15 @@ describe("DeleteNodeTest", () => {
             "preNodes": [
                 {
                     "mode": "NORMAL",
-                    "entity": "MiddleTable(Book.authors)",
-                    "path": "←MiddleTable(Book.authors).sourceId",
+                    "entity": "PaperBook",
+                    "path": "derived:PaperBook",
                     "preNodes": [],
                     "postNodes": []
                 },
                 {
                     "mode": "NORMAL",
-                    "entity": "PaperBook",
-                    "path": "derived:PaperBook",
+                    "entity": "PdfElectronicBook",
+                    "path": "derived:PdfElectronicBook",
                     "preNodes": [],
                     "postNodes": []
                 },
@@ -73,8 +73,8 @@ describe("DeleteNodeTest", () => {
                 },
                 {
                     "mode": "NORMAL",
-                    "entity": "PdfElectronicBook",
-                    "path": "derived:PdfElectronicBook",
+                    "entity": "MiddleTable(Book.authors)",
+                    "path": "←MiddleTable(Book.authors).sourceId",
                     "preNodes": [],
                     "postNodes": []
                 }
@@ -129,15 +129,15 @@ describe("DeleteNodeTest", () => {
                     "preNodes": [
                         {
                             "mode": "NORMAL",
-                            "entity": "MiddleTable(Book.authors)",
-                            "path": "←MiddleTable(Book.authors).sourceId",
+                            "entity": "PaperBook",
+                            "path": "derived:PaperBook",
                             "preNodes": [],
                             "postNodes": []
                         },
                         {
                             "mode": "NORMAL",
-                            "entity": "PaperBook",
-                            "path": "derived:PaperBook",
+                            "entity": "PdfElectronicBook",
+                            "path": "derived:PdfElectronicBook",
                             "preNodes": [],
                             "postNodes": []
                         },
@@ -150,8 +150,8 @@ describe("DeleteNodeTest", () => {
                         },
                         {
                             "mode": "NORMAL",
-                            "entity": "PdfElectronicBook",
-                            "path": "derived:PdfElectronicBook",
+                            "entity": "MiddleTable(Book.authors)",
+                            "path": "←MiddleTable(Book.authors).sourceId",
                             "preNodes": [],
                             "postNodes": []
                         }
@@ -171,38 +171,31 @@ describe("DeleteNodeTest", () => {
             "preNodes": [
                 {
                     "mode": "NORMAL",
+                    "entity": "Category",
+                    "path": "derived:Category",
+                    "preNodes": [],
+                    "postNodes": []
+                },
+                {
+                    "mode": "NORMAL",
+                    "entity": "Item",
+                    "path": "derived:Item",
+                    "preNodes": [
+                        {
+                            "mode": "NORMAL",
+                            "entity": "MiddleTable(Item.tags)",
+                            "path": "←MiddleTable(Item.tags).sourceId",
+                            "preNodes": [],
+                            "postNodes": []
+                        }
+                    ],
+                    "postNodes": []
+                },
+                {
+                    "mode": "NORMAL",
                     "entity": "TreeNode",
                     "path": "←TreeNode.parentNodeId",
                     "preNodes": [
-                        {
-                            "mode": "QUERY",
-                            "entity": "TreeNode",
-                            "path": "←TreeNode.parentNodeId",
-                            "preNodes": [
-                                {
-                                    "mode": "RESTART",
-                                    "entity": "TreeNode",
-                                    "path": "←TreeNode.parentNodeId",
-                                    "preNodes": [],
-                                    "postNodes": []
-                                },
-                                {
-                                    "mode": "RESTART",
-                                    "entity": "Category",
-                                    "path": "derived:Category",
-                                    "preNodes": [],
-                                    "postNodes": []
-                                },
-                                {
-                                    "mode": "RESTART",
-                                    "entity": "Item",
-                                    "path": "derived:Item",
-                                    "preNodes": [],
-                                    "postNodes": []
-                                }
-                            ],
-                            "postNodes": []
-                        },
                         {
                             "mode": "NORMAL",
                             "entity": "Category",
@@ -224,27 +217,34 @@ describe("DeleteNodeTest", () => {
                                 }
                             ],
                             "postNodes": []
-                        }
-                    ],
-                    "postNodes": []
-                },
-                {
-                    "mode": "NORMAL",
-                    "entity": "Category",
-                    "path": "derived:Category",
-                    "preNodes": [],
-                    "postNodes": []
-                },
-                {
-                    "mode": "NORMAL",
-                    "entity": "Item",
-                    "path": "derived:Item",
-                    "preNodes": [
+                        },
                         {
-                            "mode": "NORMAL",
-                            "entity": "MiddleTable(Item.tags)",
-                            "path": "←MiddleTable(Item.tags).sourceId",
-                            "preNodes": [],
+                            "mode": "QUERY",
+                            "entity": "TreeNode",
+                            "path": "←TreeNode.parentNodeId",
+                            "preNodes": [
+                                {
+                                    "mode": "RESTART",
+                                    "entity": "Category",
+                                    "path": "derived:Category",
+                                    "preNodes": [],
+                                    "postNodes": []
+                                },
+                                {
+                                    "mode": "RESTART",
+                                    "entity": "Item",
+                                    "path": "derived:Item",
+                                    "preNodes": [],
+                                    "postNodes": []
+                                },
+                                {
+                                    "mode": "RESTART",
+                                    "entity": "TreeNode",
+                                    "path": "←TreeNode.parentNodeId",
+                                    "preNodes": [],
+                                    "postNodes": []
+                                }
+                            ],
                             "postNodes": []
                         }
                     ],
