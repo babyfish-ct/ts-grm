@@ -59,9 +59,9 @@ export function newSqlClient(
             `"options.maxJoinFetchDepth" cannot be greater than 10`
         );  
     }
-    if (finalOptions.maxDissociateSubQueryDepth < 1) {
+    if (finalOptions.maxDissociateSubQueryDepth < 0) {
         throw new err.ArgumentError(
-            `"options.maxDissociateSubQueryDepth" cannot be less than 1`
+            `"options.maxDissociateSubQueryDepth" cannot be less than 0`
         );
     }
     if (finalOptions.maxDissociateSubQueryDepth > 10) {

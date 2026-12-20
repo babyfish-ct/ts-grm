@@ -16,7 +16,7 @@ async function createChildNodes(
     maxDissociateSubQueryDepth: number
 ) {
     if (parent.depth > maxDissociateSubQueryDepth) {
-        parent.parentNode!.queryable = true;
+        parent.restart();
         return;
     }
     if (parent.entity instanceof spi.Entity) {
@@ -71,14 +71,15 @@ async function createSuperNodes(
     if (parent?.path?.kind === "DERIVED") {
         return;
     }
-    const tableEntity = entity.tableEntity;
+    const inheritanceRoot = parent.inheritanceRoot;
+    const tableEntity = (inheritanceRoot.entity as spi.Entity).tableEntity;
     for (let superEntity = entity.superEntity; 
         superEntity != null; 
         superEntity = superEntity.superEntity
     ) {
         if (tableEntity != superEntity.tableEntity) {
             const path: DeletePath = { kind: "SUPER", entity: superEntity };
-            const deleteNode = new DeleteNode({parent, path});
+            const deleteNode = new DeleteNode({parent: inheritanceRoot, path});
             await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
             break;
         }
@@ -101,7 +102,7 @@ export class DeleteNode {
 
     readonly inheritanceRoot: DeleteNode;
 
-    queryable = false;
+    private _mode: "NORMAL" | "QUERY" | "RESTART" = "NORMAL";
 
     constructor(
         options: spi.Entity | {
@@ -145,18 +146,27 @@ export class DeleteNode {
         return this._postNodes;
     }
 
+    get mode(): "NORMAL" | "QUERY" | "RESTART" {
+        return this._mode;
+    }
+
     toJSON(): any {
         return {
+            mode: this._mode,
             entity: this.entity.toString(),
             path: this.path != null
                 ? this.path.kind === "BACK_REF" 
                     ? `←${this.path.prop.toString()}`
                     : `${this.path.kind.toLowerCase()}:${this.entity.toString()}`
                 : undefined,
-            queryable: this.queryable,
             preNodes: this._preNodes.map(n => n.toJSON()),
             postNodes: this._postNodes.map(n => n.toJSON())
         };
+    }
+
+    restart() {
+        this._mode = "RESTART";
+        this.parentNode!._mode = "QUERY"; 
     }
 }
 
