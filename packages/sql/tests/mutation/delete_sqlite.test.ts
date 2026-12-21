@@ -3,7 +3,8 @@ import { newSqlRecord, UNKNOWN_ARG } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
 import { AUTHOR, BOOK, BOOK_STORE, COMMENT, ORDER, PDF_ELECTRONIC_BOOK } from "../model/model";
 import { dsl, err, spi } from "@ts-grm/core";
-import { setRollbackOnly } from "./utils";
+import { deletionResultJSON, setRollbackOnly } from "./utils";
+import { newSqlClient } from "@/sql_client";
 
 describe("DeleteSqliteTest", () => {
 
@@ -35,9 +36,10 @@ describe("DeleteSqliteTest", () => {
             args: [2],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -83,9 +85,10 @@ describe("DeleteSqliteTest", () => {
             args: [UNKNOWN_ARG, "%y%"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 1, 
-            rows: [ [ 1, 'Delayed' ] ] 
+            rows: [ [ 1, 'Delayed' ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -146,11 +149,18 @@ describe("DeleteSqliteTest", () => {
                 purpose: "delete(AUTO)"
             }
         );
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 1, 
             rows: [ 
                 [ 2, 'Alex', 'Banks', 'MALE' ] 
-            ]
+            ],
+            dissociatedMap: {
+                "[←MiddleTable(Author.books).sourceId]": {
+                affectedRowCount: 3,
+                dissociatedMap: {},
+                location: "[←MiddleTable(Author.books).sourceId]"
+            },
+   },
         });
     });
 
@@ -203,9 +213,16 @@ describe("DeleteSqliteTest", () => {
                 purpose: "delete(PHYSICAL)"
             },
         );
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 1, 
-            rows: [ [ 1, 'Delayed' ] ] 
+            rows: [ [ 1, 'Delayed' ] ],
+            dissociatedMap: {
+                "[←MiddleTable(←Order.comments).sourceId]": {
+                affectedRowCount: 2,
+                dissociatedMap: {},
+                location: "[←MiddleTable(←Order.comments).sourceId]"
+            },
+},
         });
     });
 
@@ -311,14 +328,36 @@ describe("DeleteSqliteTest", () => {
                 purpose: "delete(AUTO)"
             },
         );
-        expect(result).toEqual({
+        expect(deletionResultJSON(result)).toEqual({
             affectedRowCount: 4,
             rows: [
                 [ 1, 'Learning GraphQL' ],
                 [ 4, 'Effective TypeScript' ],
                 [ 7, 'YugabyteDB: The Definitive Guide' ],
                 [ 10, 'GraphQL in Action' ]
-            ]
+            ],
+            "dissociatedMap": {
+                "[derived:PaperBook]": {
+                    "affectedRowCount": 2,
+                    "location": "[derived:PaperBook]",
+                    "dissociatedMap": {}
+                },
+                "[derived:PdfElectronicBook]": {
+                    "affectedRowCount": 1,
+                    "location": "[derived:PdfElectronicBook]",
+                    "dissociatedMap": {}
+                },
+                "[derived:ElectronicBook]": {
+                    "affectedRowCount": 2,
+                    "location": "[derived:ElectronicBook]",
+                    "dissociatedMap": {}
+                },
+                "[←MiddleTable(Book.authors).sourceId]": {
+                    "affectedRowCount": 7,
+                    "location": "[←MiddleTable(Book.authors).sourceId]",
+                    "dissociatedMap": {}
+                }
+            }
         });
     });
 
@@ -335,16 +374,27 @@ describe("DeleteSqliteTest", () => {
         sqlRecord.assert(
             {
                 sql: `
+                    select 
+                        tb_1_.PEB_ID
+                    from PDF_ELECTRONIC_BOOK tb_1_
+                    where 
+                        tb_1_.PDF_VERSION = ?
+                `,
+                args: ["2.0"],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
                     delete 
                     from 
                         PDF_ELECTRONIC_BOOK 
                     where 
-                        PDF_ELECTRONIC_BOOK.PDF_VERSION = ?
+                        PDF_ELECTRONIC_BOOK.PEB_ID in(?, ?, ?)
                     returning 
                         PEB_ID,
                         PDF_VERSION
                 `,
-                args: ["2.0"],
+                args: [10, 11, 12],
                 purpose: "delete(AUTO)"
             }, {
                 sql: `
@@ -352,17 +402,9 @@ describe("DeleteSqliteTest", () => {
                     from 
                         ELECTRONIC_BOOK 
                     where 
-                        exists(
-                            select 
-                                1
-                            from PDF_ELECTRONIC_BOOK tb_1_
-                            where 
-                                    ELECTRONIC_BOOK.EB_ID = tb_1_.PEB_ID
-                                and
-                                    tb_1_.PDF_VERSION = ?
-                        )
+                        ELECTRONIC_BOOK.EB_ID in(?, ?, ?)
                 `,
-                args: ["2.0"],
+                args: [10, 11, 12],
                 purpose: "delete(PHYSICAL)"
             }, {
                 sql: `
@@ -370,25 +412,9 @@ describe("DeleteSqliteTest", () => {
                     from 
                         book_author_mapping 
                     where 
-                        exists(
-                            select 
-                                1
-                            from BOOK tb_1_
-                            where 
-                                    tb_1_.ID = book_author_mapping.book_id
-                                and
-                                    exists(
-                                        select 
-                                            1
-                                        from PDF_ELECTRONIC_BOOK tb_2_
-                                        where 
-                                                tb_1_.ID = tb_2_.PEB_ID
-                                            and
-                                                tb_2_.PDF_VERSION = ?
-                                    )
-                        )
+                        book_author_mapping.book_id in(?, ?, ?)
                 `,
-                args: ["2.0"],
+                args: [10, 11, 12],
                 purpose: "delete(PHYSICAL)"
             }, {
                 sql: `
@@ -396,27 +422,45 @@ describe("DeleteSqliteTest", () => {
                     from 
                         BOOK 
                     where 
-                        exists(
-                            select 
-                                1
-                            from PDF_ELECTRONIC_BOOK tb_1_
-                            where 
-                                    BOOK.ID = tb_1_.PEB_ID
-                                and
-                                    tb_1_.PDF_VERSION = ?
-                        )
+                        BOOK.ID in(?, ?, ?)
                 `,
-                args: ["2.0"],
+                args: [10, 11, 12],
                 purpose: "delete(PHYSICAL)"
             }
         );
-        expect(result).toEqual({
+        expect(deletionResultJSON(result)).toEqual({
             affectedRowCount: 3,
-            rows: [ [ 10, '2.0' ], [ 11, '2.0' ], [ 12, '2.0' ] ]
+            rows: [ [ 10, '2.0' ], [ 11, '2.0' ], [ 12, '2.0' ] ],
+            "dissociatedMap": {
+                "[super:ElectronicBook]": {
+                    "affectedRowCount": 3,
+                    "location": "[super:ElectronicBook]",
+                    "dissociatedMap": {}
+                },
+                "[super:Book]": {
+                    "affectedRowCount": 3,
+                    "location": "[super:Book]",
+                    "dissociatedMap": {
+                        "[super:Book][←MiddleTable(Book.authors).sourceId]": {
+                            "affectedRowCount": 3,
+                            "location": "[super:Book][←MiddleTable(Book.authors).sourceId]",
+                            "dissociatedMap": {}
+                        }
+                    }
+                }
+            }
         });
     });
 
-    it("deleteTree", async () => {
-        
+    it("deleteAuthorWithoutSubQuery", async () => {
+        const sc = newSqlClient(sqlClient, { maxDissociateSubQueryDepth: 0 });
+        const result = await sc.execute(async () => {
+            setRollbackOnly(sc);
+            return await sc.createDelete(AUTHOR, author => {
+                return author.name().firstName.eq("Alex");
+            }).execute();
+        });
+        sqlRecord.log();
+        console.log(result);
     });
 });

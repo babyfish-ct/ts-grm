@@ -86,19 +86,19 @@ describe("DeleteNodeTest", () => {
     it("deletePdfElectronicBook", async () => {
         const deleteNode = await createDeleteNode(spi.Entity.of(PDF_ELECTRONIC_BOOK), entityManager, 2);
         expect(deleteNode.toJSON()).toEqual({
-            "mode": "NORMAL",
+            "mode": "QUERY",
             "entity": "PdfElectronicBook",
             "preNodes": [],
             "postNodes": [
                 {
-                    "mode": "NORMAL",
+                    "mode": "RESTART",
                     "entity": "ElectronicBook",
                     "path": "super:ElectronicBook",
                     "preNodes": [],
                     "postNodes": []
                 },
                 {
-                    "mode": "NORMAL",
+                    "mode": "RESTART",
                     "entity": "Book",
                     "path": "super:Book",
                     "preNodes": [

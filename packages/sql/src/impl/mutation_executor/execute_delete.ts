@@ -13,23 +13,24 @@
  */
 
 import { SqlClientImplementor } from "@/sql_client";
-import { DeleteMode, DissociateAction, dsl, err, NullableDissociateAction, spi } from "@ts-grm/core";
-import { DEFAULT_TRANSACTION_OPTIONS, MutationResult, processMutationRows } from "./utils";
+import { DeleteMode, DeletePath, DissociateAction, dsl, err, NullableDissociateAction, spi } from "@ts-grm/core";
+import { DEFAULT_TRANSACTION_OPTIONS, DeletionResult, DissociationResult, MutationResult, processMutationRows } from "./utils";
 import { Composite } from "@/sql/fragment";
 import { SqlBuilder } from "@/sql/sql_builder";
 import { DeletePurpose } from "@/transaction/executor";
 import { entityOf } from "../insert_impl";
 import { ReturnedUpdateImpl, UpdateImpl } from "../update_impl";
-import { DeleteImpl } from "../delete_impl";
+import { DeleteImpl, ReturnedDeleteImpl } from "../delete_impl";
 import { createDeleteNode, DeleteNode } from "./delete_node";
 import { usingExplicitPurpose } from "../query_executor/util";
 import { executeUpdate } from "./execute_update";
+import { createKeySource, KeyReader, KeySource } from "./key_source";
 
 export async function executeDelete(
     sqlClient: SqlClientImplementor,
     del: spi.DeleteContract,
     options: DeleteOptions
-): Promise<MutationResult> {
+): Promise<DeletionResult> {
     const entity = entityOf(del.model);
     let logical = false;
     if (options.mode === "AUTO" && entity instanceof spi.Entity) {
@@ -44,39 +45,94 @@ export async function executeDelete(
     }
     if (logical) {
         const update = deleteToUpdate(sqlClient, del);
-        return usingExplicitPurpose(
+        const mutationResult = await usingExplicitPurpose(
             { kind: "DELETE", mode: options.mode }, 
             () => executeUpdate(sqlClient, update, options)
         );
+        return Object.assign(Object.create(DELETION_RESULT_PROTO), {
+            ...mutationResult,
+            dissociatedMap: {}
+        });
     }
     const deleteNode = await createDeleteNode(
         entity, 
         sqlClient.options.entityManager,
         sqlClient.options.maxDissociateSubQueryDepth
     );
-    return await executeDeleteNode(sqlClient, del, deleteNode, options);
+    const result = await executeDeleteNode(sqlClient, del, deleteNode, options, undefined);
+    return Object.assign(Object.create(DELETION_RESULT_PROTO), {
+        affectedRowCount: result.affectedRowCount,
+        rows: result.rows,
+        dissociatedMap: result.dissociatedMap
+    });
 }
 
 async function executeDeleteNode(
     sqlClient: SqlClientImplementor,
     del: spi.DeleteContract,
     deleteNode: DeleteNode,
-    options: DeleteOptions
-) {
-    await executeChildNodes(sqlClient, del, deleteNode.preNodes, options);
+    options: DeleteOptions,
+    parentKeySource: KeySource | undefined
+): Promise<DissociationResult> {
+    let keySource: KeySource | undefined = undefined;
+    [del, keySource] = await replaceDel(sqlClient, del, deleteNode);
+    const dissociatedMap1 = await executeChildNodes(sqlClient, del, deleteNode.preNodes, options, keySource ?? parentKeySource);
     const result = await executeDeleteStatement(sqlClient, del, options);
-    await executeChildNodes(sqlClient, del, deleteNode.postNodes, options);
-    return result;
+    const dissociatedMap2 = await executeChildNodes(sqlClient, del, deleteNode.postNodes, options, keySource ?? parentKeySource);
+    return Object.assign(Object.create(DELETION_RESULT_PROTO), {
+        ...result,
+        location: deleteNode.location,
+        dissociatedMap: {
+            ...dissociatedMap1,
+            ...dissociatedMap2
+        }
+    });
+}
+
+async function replaceDel(
+    sqlClient: SqlClientImplementor,
+    del: spi.DeleteContract,
+    deleteNode: DeleteNode
+): Promise<[spi.DeleteContract, KeySource | undefined]> {
+    if (deleteNode.mode !== "QUERY") {
+        return [del, undefined];
+    }
+    const keySource = await createKeySource(sqlClient, deleteNode, del.tables, del.wherePred);
+    const newDel = del.returnedProps == null
+        ? new DeleteImpl(
+            sqlClient,
+            del.model,
+            [del.tables[0]!],
+            createPredicateByKeyReader(
+                del.tables[0] as spi.AbstractEntityTable | spi.AbstractAssociationTable,
+                keySource.primaryProp,
+                keySource.primaryReader
+            )
+        )
+        : new ReturnedDeleteImpl(
+            sqlClient,
+            del.model,
+            [del.tables[0]!],
+            createPredicateByKeyReader(
+                del.tables[0] as spi.AbstractEntityTable | spi.AbstractAssociationTable,
+                keySource.primaryProp,
+                keySource.primaryReader
+            ),
+            del.returnedProps
+        );
+    return [newDel, keySource];
 }
 
 async function executeChildNodes(
     sqlClient: SqlClientImplementor,
     parentDel: spi.DeleteContract,
     childNodes: ReadonlyArray<DeleteNode>,
-    options: DeleteOptions
-): Promise<void> {
+    options: DeleteOptions,
+    parentKeySource: KeySource | undefined
+): Promise<{[key: string]: DissociationResult}> {
+    const dissociatedMap: {[key: string]: DissociationResult} = {};
     if (childNodes.length === 0) {
-        return;
+        return dissociatedMap;
     }
     parentDel.tables[0]!.__suspendLock();
     try {
@@ -86,23 +142,35 @@ async function executeChildNodes(
             if (!sqlClient.driver.deleteStrategy.aliasRequired) {
                 table = table.__lock("", undefined);
             }
-            const predicate = childNode.predicate(table, parentDel.tables, parentDel.wherePred);
+            const path = childNode.path!;
+            const predicate = parentKeySource == null
+                ? childNode.predicate(table, parentDel.tables, parentDel.wherePred)
+                : createPredicateByKeyReader(
+                    table,
+                    path.kind === "BACK_REF"
+                        ? path.prop
+                        : path.entity.idProp,
+                    parentKeySource.reader(path)
+                )
             const childDel = new DeleteImpl(
                 sqlClient,
                 childEntity.model,
                 [table],
                 predicate
             );
-            await executeDeleteNode(
+            const result = await executeDeleteNode(
                 sqlClient, 
                 childDel,
                 childNode, 
-                { ...options, mode: "PHYSICAL" }
+                { ...options, mode: "PHYSICAL" },
+                parentKeySource
             );
+            dissociatedMap[locationStr(childNode.location)] = result;
         }
     } finally {
         parentDel.tables[0]!.__resumeLock();
     }
+    return dissociatedMap;
 }
 
 async function executeDeleteStatement(
@@ -135,18 +203,6 @@ async function executeDeleteStatement(
         )
     };
 }
-
-export type DeletePath = DissociatePath | InheritPath;
-
-export interface DissociatePath { 
-    readonly kind: "BACK_REF";
-    readonly prop: spi.EntityProp | spi.AssociationProp;
-}
-
-export interface InheritPath {
-    readonly kind: "SUPER" | "DERIVED";
-    readonly entity: spi.Entity
-};
 
 export interface DeleteOptions {
     readonly mode: DeleteMode;
@@ -197,3 +253,66 @@ function deleteToUpdate(
     );
 }
 
+function createPredicateByKeyReader(
+    table: spi.AbstractEntityTable | spi.AbstractAssociationTable,
+    prop: spi.EntityProp | spi.AssociationProp,
+    keyReader: KeyReader
+): spi.AbstractPred {
+    let left: any;
+    const values: Array<any> = [];
+    const span = keyReader.span;
+    if (span === 1) {
+        left = table.__expression(prop as any);
+        while (keyReader.read()) {
+            values.push(keyReader.get(0));
+        }
+    } else {
+        const propExprs: Array<any> = [];
+        for (const scalarProp of prop.scalarProps!) {
+            propExprs.push(table.__expression(scalarProp as any));
+        }
+        left = propExprs;
+        while (keyReader.read()) {
+            const tuple: Array<any> = new Array(span);
+            for (let i = 0; i < span; i++) {
+                tuple[i] = keyReader.get(i);
+            }
+        }
+    }
+    return left.in(...values) as spi.AbstractPred;
+}
+
+function locationStr(
+    location: ReadonlyArray<DeletePath>
+): string {
+    return location.map(p => 
+        p.kind === "BACK_REF"
+            ? `[←${p.prop.toString()}]`
+        : p.kind === "DERIVED"
+            ? `[derived:${p.entity.name}]`
+        : p.kind === "SUPER"
+            ? `[super:${p.entity.name}]`
+        : "" 
+    ).join("");
+}
+
+const DELETION_RESULT_PROTO = {
+    toJSON(this: DeletionResult | DissociationResult): any {
+        const dissociatedMap: {[key: string]: any} = {};
+        for (const key in this.dissociatedMap) {
+            dissociatedMap[key] = (this.dissociatedMap[key] as any).toJSON();
+        }
+        if ((this as any).location) {
+            const dissociationResult = this as DissociationResult;
+            return {
+                ...this,
+                location: locationStr(dissociationResult.location),
+                dissociatedMap
+            };
+        }
+        return {
+            ...this,
+            dissociatedMap
+        };
+    }
+};

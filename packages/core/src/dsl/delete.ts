@@ -1,6 +1,9 @@
+import { EntityProp } from "@/impl/entity_prop";
 import { AnyAssociationModel, AnyModel, MutationResult } from "..";
 import { __MutatedMembers, __MutatedReturn } from "./mutate_internal_types";
 import { AtLeastOne, MutationResultWithData } from "./utils";
+import { AssociationProp } from "@/impl/association_entity";
+import { Entity } from "@/impl/entity";
 
 export interface Delete<TModel extends AnyModel | AnyAssociationModel> {
 
@@ -12,7 +15,7 @@ export interface Delete<TModel extends AnyModel | AnyAssociationModel> {
 
     execute(
         options?: DeleteOptions
-    ): Promise<MutationResult>;
+    ): Promise<DeletionResult>;
 }
 
 export interface ReturnedDelete<
@@ -25,10 +28,10 @@ export interface ReturnedDelete<
         options?: ReturnableDeleteOptions<TNullAsUndefined>
     ): Promise<
         TKeys["length"] extends 1
-            ? MutationResultWithData<
+            ? DeletionResultWithData<
                 __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
             >
-            : MutationResultWithData<{
+            : DeletionResultWithData<{
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
             }>
     >;
@@ -107,3 +110,33 @@ export type DissociateAction = "NONE" | "CHECK" | "DELETE";
  *   to null. Their own dependents are not affected.
  */
 export type NullableDissociateAction = DissociateAction | "SET_NULL";
+
+export type DeletePath = DissociatePath | InheritPath;
+
+export interface DissociatePath { 
+    readonly kind: "BACK_REF";
+    readonly prop: EntityProp | AssociationProp;
+}
+
+export interface InheritPath {
+    readonly kind: "SUPER" | "DERIVED";
+    readonly entity: Entity
+}
+
+export interface DeletionResult extends MutationResult {
+
+    readonly dissociatedMap: {
+        readonly [key: string]: DissociationResult;
+    }
+}
+
+export interface DeletionResultWithData<T> extends MutationResultWithData<T> {
+
+    readonly dissociatedMap: {
+        readonly [key: string]: DissociationResult;
+    }
+}
+
+export interface DissociationResult extends DeletionResult {
+    readonly location: ReadonlyArray<DeletePath>;
+}

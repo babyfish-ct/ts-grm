@@ -76,7 +76,11 @@ export type {
     ReturnableDeleteOptions, 
     DeleteMode,
     DissociateAction,
-    NullableDissociateAction 
+    NullableDissociateAction,
+    DeletePath,
+    DeletionResult,
+    DeletionResultWithData,
+    DissociationResult
 } from "./delete";
 export type { 
     RootQuery, 

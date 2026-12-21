@@ -1,4 +1,4 @@
-import { AnyModel, dsl, EntityManager, Predicate, spi } from "@ts-grm/core";
+import { AnyModel, DeletePath, dsl, EntityManager, Predicate, spi } from "@ts-grm/core";
 import { MutableSubQueryImpl } from "../mutable_sub_query_impl";
 import { AtomNumSubQueryImpl } from "../atom_sub_query_impl";
 
@@ -85,6 +85,7 @@ async function createSuperNodes(
             const path: DeletePath = { kind: "SUPER", entity: superEntity };
             const deleteNode = new DeleteNode({parent: inheritanceRoot, path});
             deleteNode.__attach();
+            deleteNode.__restart();
             await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
             break;
         }
@@ -108,6 +109,8 @@ export class DeleteNode {
     readonly inheritanceRoot: DeleteNode;
 
     private _mode: "NORMAL" | "QUERY" | "RESTART" = "NORMAL";
+
+    private _location: ReadonlyArray<DeletePath> | undefined;
 
     constructor(
         options: spi.Entity | spi.AssociationEntity | {
@@ -194,6 +197,20 @@ export class DeleteNode {
         return dsl.exists(subQuery) as spi.AbstractPred | undefined;
     }
 
+    get location(): ReadonlyArray<DeletePath> {
+        let location = this._location;
+        if (location == null) {
+            const path = this.path;
+            this._location = location = 
+                path != null
+                    ? this.parentNode != null
+                        ? [...this.parentNode.location, path]
+                        : [path]
+                    : [];
+        }
+        return location;
+    }
+
     __restart() {
         this._mode = "RESTART";
         this.parentNode!._mode = "QUERY"; 
@@ -209,18 +226,6 @@ export class DeleteNode {
         }
     }
 }
-
-export type DeletePath = DissociatePath | InheritPath;
-
-export interface DissociatePath { 
-    readonly kind: "BACK_REF";
-    readonly prop: spi.EntityProp | spi.AssociationProp;
-}
-
-export interface InheritPath {
-    readonly kind: "SUPER" | "DERIVED";
-    readonly entity: spi.Entity
-};
 
 async function collectBackProps(
     entity: spi.Entity,

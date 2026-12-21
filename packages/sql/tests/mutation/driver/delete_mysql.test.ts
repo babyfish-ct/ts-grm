@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
 import { useMySqlClientWithData } from "../../data_utils";
-import { setRollbackOnly } from "../utils";
+import { deletionResultJSON, setRollbackOnly } from "../utils";
 import { dsl, err } from "@ts-grm/core";
 import { AUTHOR, BOOK, BOOK_STORE } from "../../model/model";
 
@@ -41,8 +41,9 @@ describe.runIf(isExternalDbTestEnabled)("DeleteMySqlTest", () => {
             args: [2],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
-            affectedRowCount: 3 
+        expect(deletionResultJSON(result)).toEqual({ 
+            affectedRowCount: 3,
+            dissociatedMap: {}
         });
     });
 
@@ -82,8 +83,9 @@ describe.runIf(isExternalDbTestEnabled)("DeleteMySqlTest", () => {
             args: ["Alex"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({
-            affectedRowCount: 3
+        expect(deletionResultJSON(result)).toEqual({
+            affectedRowCount: 3,
+            dissociatedMap: {}
         });
     });
 
@@ -125,8 +127,9 @@ describe.runIf(isExternalDbTestEnabled)("DeleteMySqlTest", () => {
             args: [ 1, '%graphql%' ],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
-            affectedRowCount: 3
+        expect(deletionResultJSON(result)).toEqual({ 
+            affectedRowCount: 3,
+            dissociatedMap: {}
         });
     });
 
@@ -170,8 +173,9 @@ describe.runIf(isExternalDbTestEnabled)("DeleteMySqlTest", () => {
             args: [ 1, '%graphql%' ],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
-            affectedRowCount: 3
+        expect(deletionResultJSON(result)).toEqual({ 
+            affectedRowCount: 3,
+            dissociatedMap: {}
         });
     });
 });

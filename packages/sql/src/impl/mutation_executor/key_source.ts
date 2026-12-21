@@ -16,9 +16,15 @@ import { SqlClientImplementor } from "@/sql_client";
 import { err, Expression, Predicate, spi } from "@ts-grm/core";
 import { MutableRootQueryImpl } from "../mutable_root_query_impl";
 import { AtomRootQueryImpl } from "../atom_root_query_impl";
-import { DeletePath } from "./delete_node";
+import { DeleteNode } from "./delete_node";
+import { usingExplicitPurpose } from "../query_executor/util";
+import { DeletePath } from "@ts-grm/core";
 
 export interface KeySource {
+
+    readonly primaryProp: spi.EntityProp;
+
+    readonly primaryReader: KeyReader;
 
     reader(
         path: DeletePath
@@ -36,18 +42,34 @@ export interface KeyReader {
 
 export async function createKeySource(
     sqlClient: SqlClientImplementor,
-    paths: ReadonlyArray<DeletePath>,
+    deleteNode: DeleteNode,
     tables: ReadonlyArray<spi.AbstractTable>,
     predicate: spi.AbstractPred | undefined
 ): Promise<KeySource> {
     const keys = new Set<spi.EntityProp>();
-    for (const path of paths) {
-        const backProp = path.kind === "BACK_REF"
-            ? path.prop.targetKeyProp!
-            : path.entity.idProp;
-        for (const backScalarProp of backProp.scalarProps!) {
-            keys.add(backScalarProp.targetKeyProp!);
+    let primaryProp: spi.EntityProp | undefined = undefined;
+    for (const childNode of deleteNode.preNodes) {
+        const path = childNode.path!;
+        if (path.kind === "BACK_REF") {
+            for (const backScalarProp of path.prop.scalarProps!) {
+                keys.add(backScalarProp.targetKeyProp!);
+            }
+            primaryProp = path.prop.targetKeyProp!;
+        } else {
+            primaryProp = (deleteNode.entity as spi.Entity).idProp;
+            for (const scalarProp of primaryProp.scalarProps!) {
+                keys.add(scalarProp);
+            }
         }
+    }
+    if (deleteNode.postNodes.length !== 0) {
+        primaryProp = (deleteNode.entity as spi.Entity).idProp;
+        for (const scalarProp of primaryProp.scalarProps!) {
+            keys.add(scalarProp);
+        }
+    }
+    if (primaryProp == null) {
+        throw new err.ArgumentError("Current deleteNode does not have any childNodes");
     }
     const table = (tables[0] as spi.AbstractEntityTable);
     const mutableQuery = new MutableRootQueryImpl(sqlClient, tables);
@@ -58,8 +80,16 @@ export async function createKeySource(
     }
     const projection = (mutableQuery as any).select(...exprs);
     const query = new AtomRootQueryImpl(mutableQuery, projection, undefined);
-    const rows = await query.fetchList();
-    return new KeySourceImpl(rows, Array.from(keys));
+    const rows = await usingExplicitPurpose(
+        { kind: "DELETE", mode: "PHYSICAL" },
+        async () => {
+            table.__suspendLock();
+            const result = await query.fetchList();
+            table.__resumeLock();
+            return result;
+        }
+    );
+    return new KeySourceImpl(rows, Array.from(keys), primaryProp);
 }
 
 class KeySourceImpl implements KeySource {
@@ -68,9 +98,12 @@ class KeySourceImpl implements KeySource {
 
     private readonly _multiple: boolean;
 
+    readonly primaryReader: KeyReader;
+
     constructor(
         private readonly _rows: ReadonlyArray<any>,
-        keys: ReadonlyArray<spi.EntityProp>
+        keys: ReadonlyArray<spi.EntityProp>,
+        readonly primaryProp: spi.EntityProp
     ) {
         let col = 0;
         const map = new Map<spi.EntityProp, number>();
@@ -79,6 +112,16 @@ class KeySourceImpl implements KeySource {
         }
         this._keyIndexMap = map;
         this._multiple = keys.length > 1;
+        const primaryIndices = this.primaryProp.scalarProps!.map(p => {
+        const index = keys.findIndex(k => k === p);
+        if (index == null) {
+                throw new err.ArgumentError(`${p.toString()} does not belong to ${JSON.stringify(keys)}`);
+            }
+            return index;
+        });
+        this.primaryReader = primaryIndices.length === 1
+            ? new SimpleKeyReaderImpl(this._rows)
+            : new TupleKeyReaderImpl(this._rows, primaryIndices);
     }
 
     reader(
@@ -88,18 +131,27 @@ class KeySourceImpl implements KeySource {
             return new SimpleKeyReaderImpl(this._rows);
         }
         let indices: Array<number> = [];
-        const backProp = path.kind === "BACK_REF"
-            ? path.prop.targetKeyProp!
-            : path.entity.idProp;
-        for (const backScalarProp of backProp.scalarProps!) {
-            const targetKeyProp = backScalarProp.targetKeyProp!;
-            const index = this._keyIndexMap.get(targetKeyProp);
-            if (index == null) {
-                throw new err.ArgumentError(
-                    `Illegal key reader column property "${targetKeyProp.toString()}"`
-                );
+        if (path.kind === "BACK_REF") {
+            for (const backScalarProp of path.prop.scalarProps!) {
+                const targetKeyProp = backScalarProp.targetKeyProp!;
+                const index = this._keyIndexMap.get(targetKeyProp);
+                if (index == null) {
+                    throw new err.ArgumentError(
+                        `Illegal key reader column property "${targetKeyProp.toString()}"`
+                    );
+                }
+                indices.push(index);
             }
-            indices.push(index);
+        } else {
+            for (const scalarProp of (path.entity as spi.Entity).idProp.scalarProps!) {
+                const index = this._keyIndexMap.get(scalarProp);
+                if (index == null) {
+                    throw new err.ArgumentError(
+                        `Illegal key reader column property "${scalarProp.toString()}"`
+                    );
+                }
+                indices.push(index);
+            }
         }
         return new TupleKeyReaderImpl(this._rows, indices);
     }

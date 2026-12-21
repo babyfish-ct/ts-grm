@@ -27,6 +27,7 @@ import { __ModelLike } from "@/dsl/table_internal_types";
 import { JoinType } from "@/dsl/table";
 import { ArgumentError, StateError } from "@/error/common";
 import { Expression } from "@/dsl";
+import { EntityProp } from "./entity_prop";
 
 export class AbstractAssociationTable implements AbstractTable {
 
@@ -239,7 +240,7 @@ export class AbstractAssociationTable implements AbstractTable {
         return cloned;
     }
 
-    __expression(prop: AssociationProp): Expression<any> {
+    __expression(prop: AssociationProp | EntityProp): Expression<any> {
         if (prop.props != null) {
             throw new ArgumentError(`The property "${prop.toString()}" is not scalar property`);
         }
@@ -248,7 +249,7 @@ export class AbstractAssociationTable implements AbstractTable {
 
     private static _expression(
         parent: any, 
-        prop: AssociationProp, 
+        prop: AssociationProp | EntityProp, 
         isTail: boolean
     ): any {
         const parentProp = prop.parentProp;

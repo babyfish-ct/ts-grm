@@ -239,5 +239,9 @@ export type  {
     ReturnableDeleteOptions, 
     DeleteMode,
     DissociateAction,
-    NullableDissociateAction 
+    NullableDissociateAction,
+    DeletePath,
+    DeletionResult,
+    DeletionResultWithData,
+    DissociationResult
 } from "./dsl";

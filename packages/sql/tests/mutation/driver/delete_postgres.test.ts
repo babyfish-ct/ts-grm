@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
 import { usePostgresClientWithData } from "../../data_utils";
-import { setRollbackOnly } from "../utils";
+import { deletionResultJSON, setRollbackOnly } from "../utils";
 import { dsl, err } from "@ts-grm/core";
 import { AUTHOR, BOOK } from "../../model/model";
 
@@ -35,9 +35,10 @@ describe.runIf(isExternalDbTestEnabled)("DeletePostgresTest", () => {
             args: [2],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -84,9 +85,10 @@ describe.runIf(isExternalDbTestEnabled)("DeletePostgresTest", () => {
             args: ["Alex"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -137,9 +139,10 @@ describe.runIf(isExternalDbTestEnabled)("DeletePostgresTest", () => {
             args: [1, "%graphql%"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 1 ], [ 2, 1 ], [ 7, 10 ] ] 
+            rows: [ [ 1, 1 ], [ 2, 1 ], [ 7, 10 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -192,9 +195,10 @@ describe.runIf(isExternalDbTestEnabled)("DeletePostgresTest", () => {
             args: [1, "%graphql%"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 1 ], [ 2, 1 ], [ 7, 10 ] ] 
+            rows: [ [ 1, 1 ], [ 2, 1 ], [ 7, 10 ] ],
+            dissociatedMap: {}
         });
     });
 });

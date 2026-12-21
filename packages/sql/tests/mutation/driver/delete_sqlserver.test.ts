@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
 import { useSqlServerClientWithData } from "../../data_utils";
-import { setRollbackOnly } from "../utils";
+import { deletionResultJSON, setRollbackOnly } from "../utils";
 import { dsl } from "@ts-grm/core";
 import { AUTHOR, BOOK } from "../../model/model";
 
@@ -35,9 +35,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: [2],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -71,9 +72,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: ["Alex"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -105,9 +107,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: ["Alex"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -157,9 +160,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: [1, "%graphql%"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 7, 10 ], [ 1, 1 ], [ 2, 1 ] ] 
+            rows: [ [ 7, 10 ], [ 1, 1 ], [ 2, 1 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -211,9 +215,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: [1, "%graphql%"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 7, 10 ], [ 1, 1 ], [ 2, 1 ] ] 
+            rows: [ [ 7, 10 ], [ 1, 1 ], [ 2, 1 ] ],
+            dissociatedMap: {}
         });
     });
 });

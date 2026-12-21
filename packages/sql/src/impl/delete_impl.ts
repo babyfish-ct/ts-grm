@@ -13,7 +13,7 @@
  */
 
 import { SqlClientImplementor } from "@/sql_client";
-import { __MutatedMembers, __MutatedReturn, AnyAssociationModel, AnyModel, AtLeastOne, Delete, DeleteOptions, err, MutationResult, MutationResultWithData, ReturnableDeleteOptions, ReturnedDelete, spi } from "@ts-grm/core";
+import { __MutatedMembers, __MutatedReturn, AnyAssociationModel, AnyModel, AtLeastOne, Delete, DeleteOptions, DeletionResult, DeletionResultWithData, err, MutationResult, MutationResultWithData, ReturnableDeleteOptions, ReturnedDelete, spi } from "@ts-grm/core";
 import { mutatedPropsOf } from "./utils";
 import { executeDelete } from "./mutation_executor/execute_delete";
 
@@ -35,7 +35,7 @@ export class DeleteImpl<
 
     execute(
         options?: DeleteOptions
-    ): Promise<MutationResult> {
+    ): Promise<DeletionResult> {
         return executeDelete(
             this._sqlClient, 
             this, 
@@ -77,7 +77,7 @@ export class DeleteImpl<
     }
 }
 
-class ReturnedDeleteImpl<
+export class ReturnedDeleteImpl<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
 > implements ReturnedDelete<TModel, TKeys>, spi.Node, spi.DeleteContract {
@@ -97,10 +97,10 @@ class ReturnedDeleteImpl<
         options?: ReturnableDeleteOptions<TNullAsUndefined>
     ): Promise<
         TKeys["length"] extends 1
-            ? MutationResultWithData<
+            ? DeletionResultWithData<
                 __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
             >
-            : MutationResultWithData<{
+            : DeletionResultWithData<{
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
             }>
     > {
