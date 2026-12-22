@@ -138,5 +138,5 @@ export interface DeletionResultWithData<T> extends MutationResultWithData<T> {
 }
 
 export interface DissociationResult extends DeletionResult {
-    readonly location: ReadonlyArray<DeletePath>;
+    readonly path: DeletePath;
 }

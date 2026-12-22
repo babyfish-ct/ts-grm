@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { newSqlRecord, UNKNOWN_ARG } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
-import { AUTHOR, BOOK, BOOK_STORE, COMMENT, ORDER, PDF_ELECTRONIC_BOOK } from "../model/model";
+import { AUTHOR, BOOK, BOOK_STORE, COMMENT, ORDER, PDF_ELECTRONIC_BOOK, TREE_NODE } from "../model/model";
 import { dsl, err, spi } from "@ts-grm/core";
 import { deletionResultJSON, setRollbackOnly } from "./utils";
 import { newSqlClient } from "@/sql_client";
@@ -155,12 +155,12 @@ describe("DeleteSqliteTest", () => {
                 [ 2, 'Alex', 'Banks', 'MALE' ] 
             ],
             dissociatedMap: {
-                "[←MiddleTable(Author.books).sourceId]": {
-                affectedRowCount: 3,
-                dissociatedMap: {},
-                location: "[←MiddleTable(Author.books).sourceId]"
+                "←MiddleTable(Author.books).sourceId": {
+                    affectedRowCount: 3,
+                    dissociatedMap: {},
+                    path: "←MiddleTable(Author.books).sourceId"
+                },
             },
-   },
         });
     });
 
@@ -217,12 +217,12 @@ describe("DeleteSqliteTest", () => {
             affectedRowCount: 1, 
             rows: [ [ 1, 'Delayed' ] ],
             dissociatedMap: {
-                "[←MiddleTable(←Order.comments).sourceId]": {
-                affectedRowCount: 2,
-                dissociatedMap: {},
-                location: "[←MiddleTable(←Order.comments).sourceId]"
+                "←MiddleTable(←Order.comments).sourceId": {
+                    affectedRowCount: 2,
+                    dissociatedMap: {},
+                    path: "←MiddleTable(←Order.comments).sourceId"
+                },
             },
-},
         });
     });
 
@@ -337,24 +337,24 @@ describe("DeleteSqliteTest", () => {
                 [ 10, 'GraphQL in Action' ]
             ],
             "dissociatedMap": {
-                "[derived:PaperBook]": {
+                "derived:PaperBook": {
                     "affectedRowCount": 2,
-                    "location": "[derived:PaperBook]",
+                    path: "derived:PaperBook",
                     "dissociatedMap": {}
                 },
-                "[derived:PdfElectronicBook]": {
+                "derived:PdfElectronicBook": {
                     "affectedRowCount": 1,
-                    "location": "[derived:PdfElectronicBook]",
+                    path: "derived:PdfElectronicBook",
                     "dissociatedMap": {}
                 },
-                "[derived:ElectronicBook]": {
+                "derived:ElectronicBook": {
                     "affectedRowCount": 2,
-                    "location": "[derived:ElectronicBook]",
+                    path: "derived:ElectronicBook",
                     "dissociatedMap": {}
                 },
-                "[←MiddleTable(Book.authors).sourceId]": {
+                "←MiddleTable(Book.authors).sourceId": {
                     "affectedRowCount": 7,
-                    "location": "[←MiddleTable(Book.authors).sourceId]",
+                    path: "←MiddleTable(Book.authors).sourceId",
                     "dissociatedMap": {}
                 }
             }
@@ -428,22 +428,23 @@ describe("DeleteSqliteTest", () => {
                 purpose: "delete(PHYSICAL)"
             }
         );
+        console.log(JSON.stringify(result, null, 4));
         expect(deletionResultJSON(result)).toEqual({
             affectedRowCount: 3,
             rows: [ [ 10, '2.0' ], [ 11, '2.0' ], [ 12, '2.0' ] ],
             "dissociatedMap": {
-                "[super:ElectronicBook]": {
+                "super:ElectronicBook": {
                     "affectedRowCount": 3,
-                    "location": "[super:ElectronicBook]",
+                    path: "super:ElectronicBook",
                     "dissociatedMap": {}
                 },
-                "[super:Book]": {
+                "super:Book": {
                     "affectedRowCount": 3,
-                    "location": "[super:Book]",
+                    path: "super:Book",
                     "dissociatedMap": {
-                        "[super:Book][←MiddleTable(Book.authors).sourceId]": {
+                        "←MiddleTable(Book.authors).sourceId": {
                             "affectedRowCount": 3,
-                            "location": "[super:Book][←MiddleTable(Book.authors).sourceId]",
+                            path: "←MiddleTable(Book.authors).sourceId",
                             "dissociatedMap": {}
                         }
                     }
@@ -462,5 +463,18 @@ describe("DeleteSqliteTest", () => {
         });
         sqlRecord.log();
         console.log(result);
+    });
+
+    it("deleteTree", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createDelete(TREE_NODE, treeNode => treeNode.parentNodeId.isNull())
+                .returning("id", "name")
+                .execute({
+                    dissociateAction: "DELETE"
+                });
+        });
+        console.log(JSON.stringify(result, null, 4));
     });
 });

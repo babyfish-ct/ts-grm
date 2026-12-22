@@ -24,7 +24,9 @@ export interface KeySource {
 
     readonly primaryProp: spi.EntityProp;
 
-    readonly primaryReader: KeyReader;
+    primaryReader(): KeyReader;
+
+    readonly isEmpty: boolean;
 
     reader(
         path: DeletePath
@@ -96,9 +98,7 @@ class KeySourceImpl implements KeySource {
 
     private readonly _keyIndexMap: ReadonlyMap<spi.EntityProp, number>;
 
-    private readonly _multiple: boolean;
-
-    readonly primaryReader: KeyReader;
+    private readonly _primaryIndices: ReadonlyArray<number>;
 
     constructor(
         private readonly _rows: ReadonlyArray<any>,
@@ -111,23 +111,19 @@ class KeySourceImpl implements KeySource {
             map.set(key, col++);
         }
         this._keyIndexMap = map;
-        this._multiple = keys.length > 1;
-        const primaryIndices = this.primaryProp.scalarProps!.map(p => {
-        const index = keys.findIndex(k => k === p);
-        if (index == null) {
+        this._primaryIndices = this.primaryProp.scalarProps!.map(p => {
+            const index = keys.findIndex(k => k === p);
+            if (index == null) {
                 throw new err.ArgumentError(`${p.toString()} does not belong to ${JSON.stringify(keys)}`);
             }
             return index;
         });
-        this.primaryReader = primaryIndices.length === 1
-            ? new SimpleKeyReaderImpl(this._rows)
-            : new TupleKeyReaderImpl(this._rows, primaryIndices);
     }
 
     reader(
         path: DeletePath
     ): KeyReader {
-        if (!this._multiple) {
+        if (this._primaryIndices.length === 1) {
             return new SimpleKeyReaderImpl(this._rows);
         }
         let indices: Array<number> = [];
@@ -154,6 +150,16 @@ class KeySourceImpl implements KeySource {
             }
         }
         return new TupleKeyReaderImpl(this._rows, indices);
+    }
+
+    primaryReader(): KeyReader {
+        return this._primaryIndices.length === 1
+            ? new SimpleKeyReaderImpl(this._rows)
+            : new TupleKeyReaderImpl(this._rows, this._primaryIndices);
+    }
+
+    get isEmpty(): boolean {
+        return this._rows.length == 0;
     }
 }
 

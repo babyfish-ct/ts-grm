@@ -1,30 +1,33 @@
 import { AnyModel, DeletePath, dsl, EntityManager, Predicate, spi } from "@ts-grm/core";
 import { MutableSubQueryImpl } from "../mutable_sub_query_impl";
 import { AtomNumSubQueryImpl } from "../atom_sub_query_impl";
+import { KeySource } from "./key_source";
 
 export async function createDeleteNode(
     entity: spi.Entity | spi.AssociationEntity,
     entityManager: EntityManager | undefined,
-    maxDissociateSubQueryDepth: number
+    maxDissociateSubQueryDepth: number,
+    ctx: DeleteContext
 ): Promise<DeleteNode> {
     const deleteNode = new DeleteNode(entity);
-    await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
+    await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth, ctx);
     return deleteNode;
 }
 
 async function createChildNodes(
     parent: DeleteNode,
     entityManager: EntityManager | undefined,
-    maxDissociateSubQueryDepth: number
+    maxDissociateSubQueryDepth: number,
+    ctx: DeleteContext
 ) {
     if (parent.depth > maxDissociateSubQueryDepth) {
         parent.__restart();
         return;
     }
     if (parent.entity instanceof spi.Entity) {
-        await createDerivedNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth);
-        await createDissocateNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth);
-        await createSuperNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth);
+        await createDerivedNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth, ctx);
+        await createDissocateNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth, ctx);
+        await createSuperNodes(parent, parent.entity, ctx);
     }
 }
 
@@ -32,13 +35,19 @@ async function createDissocateNodes(
     parent: DeleteNode,
     entity: spi.Entity,
     entityManager: EntityManager | undefined,
-    maxDissociateSubQueryDepth: number
+    maxDissociateSubQueryDepth: number,
+    ctx: DeleteContext
 ): Promise<void> {
     const backProps = await collectBackProps(entity, entityManager);
     for (const backProp of backProps) {
-        const path: DeletePath = { kind: "BACK_REF", prop: backProp };
+        const path: DeletePath = Object.assign(Object.create(DELETE_PATH_PROTO), { kind: "BACK_REF", prop: backProp });
         const deleteNode = new DeleteNode({parent, path});
-        await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
+        await createChildNodes(
+            deleteNode, 
+            entityManager, 
+            maxDissociateSubQueryDepth, 
+            { ...ctx, direction: InheritanceDirection.Both }
+        );
         deleteNode.__attach();
     }
 }
@@ -47,20 +56,32 @@ async function createDerivedNodes(
     parent: DeleteNode,
     entity: spi.Entity,
     entityManager: EntityManager | undefined,
-    maxDissociateSubQueryDepth: number
+    maxDissociateSubQueryDepth: number,
+    ctx: DeleteContext
 ): Promise<void> {
-    if (parent?.path?.kind === "SUPER") {
+    if ((ctx.direction & InheritanceDirection.Derived) === 0) {
         return;
     }
     const inheritanceRoot = parent.inheritanceRoot;
     const tableEntity = (inheritanceRoot.entity as spi.Entity).tableEntity;
     for (const derivedEntity of entity.derivedEntities) {
         if (derivedEntity.tableEntity === tableEntity) {
-            await createDerivedNodes(parent, derivedEntity, entityManager, maxDissociateSubQueryDepth);
+            await createDerivedNodes(
+                parent, 
+                derivedEntity, 
+                entityManager, 
+                maxDissociateSubQueryDepth, 
+                { ...ctx, direction: InheritanceDirection.Derived }
+            );
         } else {
-            const path: DeletePath = { kind: "DERIVED", entity: derivedEntity };
+            const path: DeletePath = Object.assign(Object.create(DELETE_PATH_PROTO), { kind: "DERIVED", entity: derivedEntity });
             const deleteNode = new DeleteNode({parent: inheritanceRoot, path});
-            await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
+            await createChildNodes(
+                deleteNode, 
+                entityManager, 
+                maxDissociateSubQueryDepth, 
+                { ...ctx, direction: InheritanceDirection.Derived }
+            );
             deleteNode.__attach();
         }
     }
@@ -69,10 +90,9 @@ async function createDerivedNodes(
 async function createSuperNodes(
     parent: DeleteNode,
     entity: spi.Entity,
-    entityManager: EntityManager | undefined,
-    maxDissociateSubQueryDepth: number
+    ctx: DeleteContext
 ) {
-    if (parent?.path?.kind === "DERIVED") {
+    if ((ctx.direction & InheritanceDirection.Super) === 0) {
         return;
     }
     const inheritanceRoot = parent.inheritanceRoot;
@@ -82,11 +102,10 @@ async function createSuperNodes(
         superEntity = superEntity.superEntity
     ) {
         if (tableEntity != superEntity.tableEntity) {
-            const path: DeletePath = { kind: "SUPER", entity: superEntity };
+            const path: DeletePath = Object.assign(Object.create(DELETE_PATH_PROTO), { kind: "SUPER", entity: superEntity });
             const deleteNode = new DeleteNode({parent: inheritanceRoot, path});
             deleteNode.__attach();
             deleteNode.__restart();
-            await createChildNodes(deleteNode, entityManager, maxDissociateSubQueryDepth);
             break;
         }
     }
@@ -108,9 +127,9 @@ export class DeleteNode {
 
     readonly inheritanceRoot: DeleteNode;
 
-    private _mode: "NORMAL" | "QUERY" | "RESTART" = "NORMAL";
-
-    private _location: ReadonlyArray<DeletePath> | undefined;
+    private _query = false;
+    
+    private _restart = false;
 
     constructor(
         options: spi.Entity | spi.AssociationEntity | {
@@ -149,13 +168,18 @@ export class DeleteNode {
         return this._postNodes;
     }
 
-    get mode(): "NORMAL" | "QUERY" | "RESTART" {
-        return this._mode;
+    get query(): boolean {
+        return this._query;
+    }
+
+    get restart(): boolean {
+        return this._restart;
     }
 
     toJSON(): any {
         return {
-            mode: this._mode,
+            query: this._query,
+            restart: this._restart,
             entity: this.entity.toString(),
             path: this.path != null
                 ? this.path.kind === "BACK_REF" 
@@ -197,23 +221,9 @@ export class DeleteNode {
         return dsl.exists(subQuery) as spi.AbstractPred | undefined;
     }
 
-    get location(): ReadonlyArray<DeletePath> {
-        let location = this._location;
-        if (location == null) {
-            const path = this.path;
-            this._location = location = 
-                path != null
-                    ? this.parentNode != null
-                        ? [...this.parentNode.location, path]
-                        : [path]
-                    : [];
-        }
-        return location;
-    }
-
     __restart() {
-        this._mode = "RESTART";
-        this.parentNode!._mode = "QUERY"; 
+        this._restart = true;
+        this.parentNode!._query = true;
     }
 
     __attach() {
@@ -225,6 +235,18 @@ export class DeleteNode {
             }
         }
     }
+}
+
+export interface DeleteContext {
+    readonly direction: InheritanceDirection;
+    readonly restartedDeleteNode?: DeleteNode | undefined;
+    readonly keySource?: KeySource | undefined;
+}
+
+export enum InheritanceDirection {
+    Super = 1 << 0,
+    Derived = 1 << 1,
+    Both = Super | Derived
 }
 
 async function collectBackProps(
@@ -282,3 +304,25 @@ function superExists(
     });
     return dsl.and(...predicates)!;
 }
+
+function toString(this: DeletePath): string {
+    switch (this.kind) {
+        case "BACK_REF":
+            return `←${this.prop.toString()}`;
+        case "DERIVED":
+            return `derived:${this.entity.name}`;
+        case "SUPER":
+            return `super:${this.entity.name}`;
+        default:
+            return "";
+    }
+}
+
+function toJSON(this: DeletePath): string {
+    return this.toString();
+}
+
+const DELETE_PATH_PROTO = {
+    toString,
+    toJSON  
+};

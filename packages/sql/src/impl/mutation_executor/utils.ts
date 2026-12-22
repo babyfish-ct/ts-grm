@@ -83,15 +83,13 @@ export interface DeletionResult extends MutationResult {
     readonly dissociatedMap: {
         readonly [key: string]: DissociationResult;
     }
-    readonly toJSON: (dr: DeletionResult | DissociationResult) => any;
 }
 
 export interface DissociationResult extends MutationResult {
-    readonly location: ReadonlyArray<DeletePath>;
+    readonly path: DeletePath;
     readonly dissociatedMap: {
         readonly [key: string]: DissociationResult;
     }
-    readonly toJSON: (dr: DeletionResult | DissociationResult) => any;
 }
 
 export function fakeUpdatedProp(

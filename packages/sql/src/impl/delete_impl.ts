@@ -13,9 +13,24 @@
  */
 
 import { SqlClientImplementor } from "@/sql_client";
-import { __MutatedMembers, __MutatedReturn, AnyAssociationModel, AnyModel, AtLeastOne, Delete, DeleteOptions, DeletionResult, DeletionResultWithData, err, MutationResult, MutationResultWithData, ReturnableDeleteOptions, ReturnedDelete, spi } from "@ts-grm/core";
+import { 
+    __MutatedMembers, 
+    __MutatedReturn, 
+    AnyAssociationModel, 
+    AnyModel, 
+    AtLeastOne, 
+    Delete, 
+    DeleteOptions, 
+    DeletionResult, 
+    DeletionResultWithData, 
+    err, 
+    ReturnableDeleteOptions, 
+    ReturnedDelete, 
+    spi 
+} from "@ts-grm/core";
 import { mutatedPropsOf } from "./utils";
 import { executeDelete } from "./mutation_executor/execute_delete";
+import { InheritanceDirection } from "./mutation_executor/delete_node";
 
 export class DeleteImpl<
     TModel extends AnyModel | AnyAssociationModel
@@ -44,7 +59,8 @@ export class DeleteImpl<
                 dissociateAction: options?.dissociateAction ?? "NONE",
                 nullableDissociateAction: options?.nullableDissociateAction ?? options ?.dissociateAction ?? "NONE",
                 nullAsUndefined: false 
-            }
+            },
+            { direction: InheritanceDirection.Both }
         ) as any;
     }
 
@@ -112,7 +128,8 @@ export class ReturnedDeleteImpl<
                 dissociateAction: options?.dissociateAction ?? "NONE",
                 nullableDissociateAction: options?.nullableDissociateAction ?? options ?.dissociateAction ?? "NONE", 
                 nullAsUndefined: options?.nullAsUndefined ?? false 
-            }
+            },
+            { direction: InheritanceDirection.Both }
         ) as any;
     }
 

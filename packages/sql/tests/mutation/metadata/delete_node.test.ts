@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useSqliteClient } from "../../utils";
-import { createDeleteNode } from "@/impl/mutation_executor/delete_node";
+import { createDeleteNode, DeleteContext, InheritanceDirection } from "@/impl/mutation_executor/delete_node";
 import { spi } from "@ts-grm/core";
 import { AUTHOR, BOOK, BOOK_STORE, PDF_ELECTRONIC_BOOK, TREE_NODE } from "../../model/model";
 
@@ -8,14 +8,20 @@ describe("DeleteNodeTest", () => {
 
     const entityManager = useSqliteClient(true).options.entityManager;
 
+    const ctx: DeleteContext = {
+        direction: InheritanceDirection.Both
+    };
+
     it("deleteAuthorWithNoSubQuery", async () => {
-        const deleteNode = await createDeleteNode(spi.Entity.of(AUTHOR), entityManager, 0);
+        const deleteNode = await createDeleteNode(spi.Entity.of(AUTHOR), entityManager, 0, ctx);
         expect(deleteNode.toJSON()).toEqual({
-            "mode": "QUERY",
+            "query": true,
+            "restart": false,
             "entity": "Author",
             "preNodes": [
                 {
-                    "mode": "RESTART",
+                    "query": false,
+                    "restart": true,
                     "entity": "MiddleTable(Author.books)",
                     "path": "←MiddleTable(Author.books).sourceId",
                     "preNodes": [],
@@ -27,13 +33,15 @@ describe("DeleteNodeTest", () => {
     });
 
     it("deleteAuthor", async () => {
-        const deleteNode = await createDeleteNode(spi.Entity.of(AUTHOR), entityManager, 2);
+        const deleteNode = await createDeleteNode(spi.Entity.of(AUTHOR), entityManager, 2, ctx);
         expect(deleteNode.toJSON()).toEqual({
-            "mode": "NORMAL",
+            "query": false,
+            "restart": false,
             "entity": "Author",
             "preNodes": [
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "MiddleTable(Author.books)",
                     "path": "←MiddleTable(Author.books).sourceId",
                     "preNodes": [],
@@ -45,34 +53,39 @@ describe("DeleteNodeTest", () => {
     });
 
     it("deleteBook", async () => {
-        const deleteNode = await createDeleteNode(spi.Entity.of(BOOK), entityManager, 2);
+        const deleteNode = await createDeleteNode(spi.Entity.of(BOOK), entityManager, 2, ctx);
         expect(deleteNode.toJSON()).toEqual({
-            "mode": "NORMAL",
+            "query": false,
+            "restart": false,
             "entity": "Book",
             "preNodes": [
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "PaperBook",
                     "path": "derived:PaperBook",
                     "preNodes": [],
                     "postNodes": []
                 },
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "PdfElectronicBook",
                     "path": "derived:PdfElectronicBook",
                     "preNodes": [],
                     "postNodes": []
                 },
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "ElectronicBook",
                     "path": "derived:ElectronicBook",
                     "preNodes": [],
                     "postNodes": []
                 },
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "MiddleTable(Book.authors)",
                     "path": "←MiddleTable(Book.authors).sourceId",
                     "preNodes": [],
@@ -84,32 +97,19 @@ describe("DeleteNodeTest", () => {
     });
 
     it("deletePdfElectronicBook", async () => {
-        const deleteNode = await createDeleteNode(spi.Entity.of(PDF_ELECTRONIC_BOOK), entityManager, 2);
+        const deleteNode = await createDeleteNode(spi.Entity.of(PDF_ELECTRONIC_BOOK), entityManager, 2, ctx);
         expect(deleteNode.toJSON()).toEqual({
-            "mode": "QUERY",
+            "query": true,
+            "restart": false,
             "entity": "PdfElectronicBook",
             "preNodes": [],
             "postNodes": [
                 {
-                    "mode": "RESTART",
+                    "query": false,
+                    "restart": true,
                     "entity": "ElectronicBook",
                     "path": "super:ElectronicBook",
                     "preNodes": [],
-                    "postNodes": []
-                },
-                {
-                    "mode": "RESTART",
-                    "entity": "Book",
-                    "path": "super:Book",
-                    "preNodes": [
-                        {
-                            "mode": "NORMAL",
-                            "entity": "MiddleTable(Book.authors)",
-                            "path": "←MiddleTable(Book.authors).sourceId",
-                            "preNodes": [],
-                            "postNodes": []
-                        }
-                    ],
                     "postNodes": []
                 }
             ]
@@ -117,39 +117,45 @@ describe("DeleteNodeTest", () => {
     });
 
     it("deleteBookStore", async () => {
-        const deleteNode = await createDeleteNode(spi.Entity.of(BOOK_STORE), entityManager, 2);
+        const deleteNode = await createDeleteNode(spi.Entity.of(BOOK_STORE), entityManager, 2, ctx);
         expect(deleteNode.toJSON()).toEqual({
-            "mode": "NORMAL",
+            "query": false,
+            "restart": false,
             "entity": "BookStore",
             "preNodes": [
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "Book",
                     "path": "←Book.storeId",
                     "preNodes": [
                         {
-                            "mode": "NORMAL",
+                            "query": false,
+                            "restart": false,
                             "entity": "PaperBook",
                             "path": "derived:PaperBook",
                             "preNodes": [],
                             "postNodes": []
                         },
                         {
-                            "mode": "NORMAL",
+                            "query": false,
+                            "restart": false,
                             "entity": "PdfElectronicBook",
                             "path": "derived:PdfElectronicBook",
                             "preNodes": [],
                             "postNodes": []
                         },
                         {
-                            "mode": "NORMAL",
+                            "query": false,
+                            "restart": false,
                             "entity": "ElectronicBook",
                             "path": "derived:ElectronicBook",
                             "preNodes": [],
                             "postNodes": []
                         },
                         {
-                            "mode": "NORMAL",
+                            "query": false,
+                            "restart": false,
                             "entity": "MiddleTable(Book.authors)",
                             "path": "←MiddleTable(Book.authors).sourceId",
                             "preNodes": [],
@@ -164,25 +170,29 @@ describe("DeleteNodeTest", () => {
     });
 
     it("deleteTreeNode", async() => {
-        const deleteNode = await createDeleteNode(spi.Entity.of(TREE_NODE), entityManager, 2);
+        const deleteNode = await createDeleteNode(spi.Entity.of(TREE_NODE), entityManager, 2, ctx);
         expect(deleteNode.toJSON()).toEqual({
-            "mode": "NORMAL",
+            "query": false,
+            "restart": false,
             "entity": "TreeNode",
             "preNodes": [
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "Category",
                     "path": "derived:Category",
                     "preNodes": [],
                     "postNodes": []
                 },
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "Item",
                     "path": "derived:Item",
                     "preNodes": [
                         {
-                            "mode": "NORMAL",
+                            "query": false,
+                            "restart": false,
                             "entity": "MiddleTable(Item.tags)",
                             "path": "←MiddleTable(Item.tags).sourceId",
                             "preNodes": [],
@@ -192,24 +202,28 @@ describe("DeleteNodeTest", () => {
                     "postNodes": []
                 },
                 {
-                    "mode": "NORMAL",
+                    "query": false,
+                    "restart": false,
                     "entity": "TreeNode",
                     "path": "←TreeNode.parentNodeId",
                     "preNodes": [
                         {
-                            "mode": "NORMAL",
+                            "query": false,
+                            "restart": false,
                             "entity": "Category",
                             "path": "derived:Category",
                             "preNodes": [],
                             "postNodes": []
                         },
                         {
-                            "mode": "QUERY",
+                            "query": true,
+                            "restart": false,
                             "entity": "Item",
                             "path": "derived:Item",
                             "preNodes": [
                                 {
-                                    "mode": "RESTART",
+                                    "query": false,
+                                    "restart": true,
                                     "entity": "MiddleTable(Item.tags)",
                                     "path": "←MiddleTable(Item.tags).sourceId",
                                     "preNodes": [],
@@ -219,26 +233,30 @@ describe("DeleteNodeTest", () => {
                             "postNodes": []
                         },
                         {
-                            "mode": "QUERY",
+                            "query": true,
+                            "restart": false,
                             "entity": "TreeNode",
                             "path": "←TreeNode.parentNodeId",
                             "preNodes": [
                                 {
-                                    "mode": "RESTART",
+                                    "query": false,
+                                    "restart": true,
                                     "entity": "Category",
                                     "path": "derived:Category",
                                     "preNodes": [],
                                     "postNodes": []
                                 },
                                 {
-                                    "mode": "RESTART",
+                                    "query": false,
+                                    "restart": true,
                                     "entity": "Item",
                                     "path": "derived:Item",
                                     "preNodes": [],
                                     "postNodes": []
                                 },
                                 {
-                                    "mode": "RESTART",
+                                    "query": false,
+                                    "restart": true,
                                     "entity": "TreeNode",
                                     "path": "←TreeNode.parentNodeId",
                                     "preNodes": [],
