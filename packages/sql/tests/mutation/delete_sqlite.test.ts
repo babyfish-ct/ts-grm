@@ -428,7 +428,6 @@ describe("DeleteSqliteTest", () => {
                 purpose: "delete(PHYSICAL)"
             }
         );
-        console.log(JSON.stringify(result, null, 4));
         expect(deletionResultJSON(result)).toEqual({
             affectedRowCount: 3,
             rows: [ [ 10, '2.0' ], [ 11, '2.0' ], [ 12, '2.0' ] ],
@@ -457,12 +456,67 @@ describe("DeleteSqliteTest", () => {
         const sc = newSqlClient(sqlClient, { maxDissociateSubQueryDepth: 0 });
         const result = await sc.execute(async () => {
             setRollbackOnly(sc);
-            return await sc.createDelete(AUTHOR, author => {
-                return author.name().firstName.eq("Alex");
-            }).execute();
+            return await sc
+                .createDelete(AUTHOR, author => {
+                    return author.name().firstName.eq("Alex");
+                })
+                .returning("id", "gender")
+                .execute();
         });
-        sqlRecord.log();
-        console.log(result);
+        sqlRecord.assert(
+            {
+                sql: `
+                    select 
+                        tb_1_.ID
+                    from AUTHOR tb_1_
+                    where 
+                        tb_1_.FIRST_NAME = ?
+                `,
+                args: ["Alex"],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
+                    delete 
+                    from 
+                        book_author_mapping 
+                    where 
+                        book_author_mapping.author_id = ?
+                `,
+                args: [2],
+                purpose: "delete(PHYSICAL)"
+            },
+            {
+                sql: `
+                    delete 
+                    from 
+                        AUTHOR 
+                    where 
+                        AUTHOR.ID = ?
+                    returning 
+                        ID,
+                        GENDER
+                `,
+                args: [2],
+                purpose: "delete(AUTO)"
+            }
+        );
+        expect(deletionResultJSON(result)).toEqual({
+            "affectedRowCount": 1,
+            "rows": [
+                [
+                    2,
+                    "MALE"
+                ]
+            ],
+            "dissociatedMap": {
+                "←MiddleTable(Author.books).sourceId": {
+                    "affectedRowCount": 3,
+                    "dissociatedMap": {},
+                    "path": "←MiddleTable(Author.books).sourceId"
+                }
+            }
+        });
     });
 
     it("deleteTree", async () => {
@@ -475,6 +529,7 @@ describe("DeleteSqliteTest", () => {
                     dissociateAction: "DELETE"
                 });
         });
+        sqlRecord.log();
         console.log(JSON.stringify(result, null, 4));
     });
 });

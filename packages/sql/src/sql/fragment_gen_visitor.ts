@@ -862,6 +862,16 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
     }
 
+    visitNativePred(pred: spi.NativePredContract): void {
+        if (pred.neg) {
+            this._compositeStack.current.add("not ");
+            using _ = this._compositeStack.with(new Scope("VALUES"));
+            this.visitNativeExpr(pred);
+        } else {
+            this.visitNativeExpr(pred);
+        }
+    }
+
     visitSubQueryExpr(expr: spi.SubQueryExprContract): void {
         this._compositeStack.current.add(expr.op.toLowerCase());
         expr.subQuery.accept(this);

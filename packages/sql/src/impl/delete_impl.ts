@@ -137,3 +137,27 @@ export class ReturnedDeleteImpl<
         visitor.visitDelete(this);
     }
 }
+
+export function createDeleteContract(
+    sqlClient: SqlClientImplementor,
+    model: AnyModel | AnyAssociationModel,
+    tables: ReadonlyArray<spi.AbstractTable>,
+    wherePred: spi.AbstractPred | undefined,
+    returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined
+): spi.DeleteContract {
+    if (returnedProps == null) {
+        return new DeleteImpl(
+            sqlClient,
+            model,
+            tables,
+            wherePred
+        );
+    }
+    return new ReturnedDeleteImpl(
+        sqlClient,
+        model,
+        tables,
+        wherePred,
+        returnedProps
+    );
+}

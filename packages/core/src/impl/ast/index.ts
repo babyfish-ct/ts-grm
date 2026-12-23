@@ -23,9 +23,8 @@ export { AggregateExpr } from "./aggregate_expr";
 export type { Node } from "./node";
 export type { DtDiffExpr, DtPlusExpr } from "./dt_expr";
 export type { BinaryNumExpr, UnaryMinusExpr } from "./num_expr";
-export type { NativeExprContract } from "./native_expr";
+export type { NativeExprContract, NativePredContract } from "./native_expr";
 export type { 
-    ConstantPred,
     CmpPred, 
     CompoundPred, 
     InCollectionPred, 
@@ -37,6 +36,7 @@ export type {
     CompoundOp,
     EsOp,
 } from "./pred";
+export { ConstantPred } from "./pred";
 export type { IsPred } from "./is_pred";
 export type { ValueExprContract } from "./literal";
 export type { PropExprContract } from "./prop_expr";
