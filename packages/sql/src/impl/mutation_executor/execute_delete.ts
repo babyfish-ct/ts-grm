@@ -130,10 +130,12 @@ async function executeDeleteNode(
     return Object.assign(Object.create(DELETION_RESULT_PROTO), {
         ...result,
         path: deleteNode.path,
-        dissociatedMap: flatIneritanceTree({
-            ...dissociatedMap1,
-            ...dissociatedMap2
-        })
+        dissociatedMap: result.affectedRowCount === 0 
+            ? {} 
+            :flatIneritanceTree({
+                ...dissociatedMap1,
+                ...dissociatedMap2
+            })
     });
 }
 

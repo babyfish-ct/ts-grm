@@ -529,7 +529,506 @@ describe("DeleteSqliteTest", () => {
                     dissociateAction: "DELETE"
                 });
         });
-        sqlRecord.log();
-        console.log(JSON.stringify(result, null, 4));
+        sqlRecord.assert(
+            {
+                sql: `
+                    delete 
+                    from 
+                        CATEGORY 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_1_
+                            where 
+                                    tb_1_.ID = CATEGORY.ID
+                                and
+                                    tb_1_.PARENT_NODE_ID is null
+                        )
+                `,
+                args: [],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ITEM_TAG_MAPPING 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from ITEM tb_1_
+                            where 
+                                    tb_1_.ID = ITEM_TAG_MAPPING.ITEM_ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from TREE_NODE tb_2_
+                                        where 
+                                                tb_2_.ID = tb_1_.ID
+                                            and
+                                                tb_2_.PARENT_NODE_ID is null
+                                    )
+                        )
+                `,
+                args: [],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ITEM 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_1_
+                            where 
+                                    tb_1_.ID = ITEM.ID
+                                and
+                                    tb_1_.PARENT_NODE_ID is null
+                        )
+                `,
+                args: [],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        CATEGORY 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_1_
+                            where 
+                                    tb_1_.ID = CATEGORY.ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from TREE_NODE tb_2_
+                                        where 
+                                                tb_2_.ID = tb_1_.PARENT_NODE_ID
+                                            and
+                                                tb_2_.PARENT_NODE_ID is null
+                                    )
+                        )
+                `,
+                args: [],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    select 
+                        tb_1_.ID
+                    from ITEM tb_1_
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_2_
+                            where 
+                                    tb_2_.ID = tb_1_.ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from TREE_NODE tb_3_
+                                        where 
+                                                tb_3_.ID = tb_2_.PARENT_NODE_ID
+                                            and
+                                                tb_3_.PARENT_NODE_ID is null
+                                    )
+                        )
+                `,
+                args: [],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    select 
+                        tb_1_.ID
+                    from TREE_NODE tb_1_
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_2_
+                            where 
+                                    tb_2_.ID = tb_1_.PARENT_NODE_ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from TREE_NODE tb_3_
+                                        where 
+                                                tb_3_.ID = tb_2_.PARENT_NODE_ID
+                                            and
+                                                tb_3_.PARENT_NODE_ID is null
+                                    )
+                        )
+                `,
+                args: [],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        CATEGORY 
+                    where 
+                        CATEGORY.ID in(?, ?, ?, ?)
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ITEM_TAG_MAPPING 
+                    where 
+                        ITEM_TAG_MAPPING.ITEM_ID in(?, ?, ?, ?)
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ITEM 
+                    where 
+                        ITEM.ID in(?, ?, ?, ?)
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        CATEGORY 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_1_
+                            where 
+                                    tb_1_.ID = CATEGORY.ID
+                                and
+                                    tb_1_.PARENT_NODE_ID in(?, ?, ?, ?)
+                        )
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ITEM_TAG_MAPPING 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from ITEM tb_1_
+                            where 
+                                    tb_1_.ID = ITEM_TAG_MAPPING.ITEM_ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from TREE_NODE tb_2_
+                                        where 
+                                                tb_2_.ID = tb_1_.ID
+                                            and
+                                                tb_2_.PARENT_NODE_ID in(?, ?, ?, ?)
+                                    )
+                        )
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ITEM 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_1_
+                            where 
+                                    tb_1_.ID = ITEM.ID
+                                and
+                                    tb_1_.PARENT_NODE_ID in(?, ?, ?, ?)
+                        )
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        CATEGORY 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_1_
+                            where 
+                                    tb_1_.ID = CATEGORY.ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from TREE_NODE tb_2_
+                                        where 
+                                                tb_2_.ID = tb_1_.PARENT_NODE_ID
+                                            and
+                                                tb_2_.PARENT_NODE_ID in(?, ?, ?, ?)
+                                    )
+                        )
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    select 
+                        tb_1_.ID
+                    from ITEM tb_1_
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_2_
+                            where 
+                                    tb_2_.ID = tb_1_.ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from TREE_NODE tb_3_
+                                        where 
+                                                tb_3_.ID = tb_2_.PARENT_NODE_ID
+                                            and
+                                                tb_3_.PARENT_NODE_ID in(?, ?, ?, ?)
+                                    )
+                        )
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ITEM_TAG_MAPPING 
+                    where 
+                        ITEM_TAG_MAPPING.ITEM_ID in(?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `,
+                args: [12, 13, 14, 16, 17, 20, 21, 23, 24],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        ITEM 
+                    where 
+                        ITEM.ID in(?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `,
+                args: [12, 13, 14, 16, 17, 20, 21, 23, 24],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    select 
+                        tb_1_.ID
+                    from TREE_NODE tb_1_
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_2_
+                            where 
+                                    tb_2_.ID = tb_1_.PARENT_NODE_ID
+                                and
+                                    exists(
+                                        select 
+                                            1
+                                        from TREE_NODE tb_3_
+                                        where 
+                                                tb_3_.ID = tb_2_.PARENT_NODE_ID
+                                            and
+                                                tb_3_.PARENT_NODE_ID in(?, ?, ?, ?)
+                                    )
+                        )
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        TREE_NODE 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_1_
+                            where 
+                                    tb_1_.ID = TREE_NODE.PARENT_NODE_ID
+                                and
+                                    tb_1_.PARENT_NODE_ID in(?, ?, ?, ?)
+                        )
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        TREE_NODE 
+                    where 
+                        TREE_NODE.PARENT_NODE_ID in(?, ?, ?, ?)
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        TREE_NODE 
+                    where 
+                        TREE_NODE.ID in(?, ?, ?, ?)
+                `,
+                args: [6, 3, 18, 10],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        TREE_NODE 
+                    where 
+                        exists(
+                            select 
+                                1
+                            from TREE_NODE tb_1_
+                            where 
+                                    tb_1_.ID = TREE_NODE.PARENT_NODE_ID
+                                and
+                                    tb_1_.PARENT_NODE_ID is null
+                        )
+                `,
+                args: [],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete 
+                    from 
+                        TREE_NODE 
+                    where 
+                        TREE_NODE.PARENT_NODE_ID is null
+                    returning 
+                        ID,
+                        NAME
+                `,
+                args: [],
+                purpose: "delete(AUTO)"
+            }
+        );
+        expect(deletionResultJSON(result)).toEqual({
+            "affectedRowCount": 1,
+            "rows": [
+                [1, "Home"]
+            ],
+            "dissociatedMap": {
+                "derived:Category": {
+                    "affectedRowCount": 1,
+                    "path": "derived:Category",
+                    "dissociatedMap": {}
+                },
+                "derived:Item": {
+                    "affectedRowCount": 0,
+                    "path": "derived:Item",
+                    "dissociatedMap": {}
+                },
+                "←TreeNode.parentNodeId": {
+                    "affectedRowCount": 2,
+                    "path": "←TreeNode.parentNodeId",
+                    "dissociatedMap": {
+                        "derived:Category": {
+                            "affectedRowCount": 2,
+                            "path": "derived:Category",
+                            "dissociatedMap": {}
+                        },
+                        "derived:Item": {
+                            "affectedRowCount": 0,
+                            "path": "derived:Item",
+                            "dissociatedMap": {}
+                        },
+                        "←TreeNode.parentNodeId": {
+                            "affectedRowCount": 4,
+                            "path": "←TreeNode.parentNodeId",
+                            "dissociatedMap": {
+                                "derived:Category": {
+                                    "affectedRowCount": 4,
+                                    "dissociatedMap": {},
+                                    "path": "derived:Category"
+                                },
+                                "derived:Item": {
+                                    "affectedRowCount": 0,
+                                    "dissociatedMap": {},
+                                    "path": "derived:Item"
+                                },
+                                "←TreeNode.parentNodeId": {
+                                    "affectedRowCount": 8,
+                                    "dissociatedMap": {
+                                        "derived:Category": {
+                                            "affectedRowCount": 4,
+                                            "path": "derived:Category",
+                                            "dissociatedMap": {}
+                                        },
+                                        "derived:Item": {
+                                            "affectedRowCount": 4,
+                                            "path": "derived:Item",
+                                            "dissociatedMap": {
+                                                "←MiddleTable(Item.tags).sourceId": {
+                                                    "affectedRowCount": 5,
+                                                    "path": "←MiddleTable(Item.tags).sourceId",
+                                                    "dissociatedMap": {}
+                                                }
+                                            }
+                                        },
+                                        "←TreeNode.parentNodeId": {
+                                            "affectedRowCount": 9,
+                                            "path": "←TreeNode.parentNodeId",
+                                            "dissociatedMap": {
+                                                "derived:Category": {
+                                                    "affectedRowCount": 0,
+                                                    "path": "derived:Category",
+                                                    "dissociatedMap": {}
+                                                },
+                                                "derived:Item": {
+                                                    "affectedRowCount": 9,
+                                                    "path": "derived:Item",
+                                                    "dissociatedMap": {
+                                                        "←MiddleTable(Item.tags).sourceId": {
+                                                            "affectedRowCount": 10,
+                                                            "dissociatedMap": {},
+                                                            "path": "←MiddleTable(Item.tags).sourceId"
+                                                        }
+                                                    }
+                                                },
+                                                "←TreeNode.parentNodeId": {
+                                                    "affectedRowCount": 0,
+                                                    "path": "←TreeNode.parentNodeId",
+                                                    "dissociatedMap": {}
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "path": "←TreeNode.parentNodeId"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
     });
 });
