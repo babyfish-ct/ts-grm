@@ -12,8 +12,8 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { collectNativeParts, NativeDtExpr, NativeNumExpr, NativeStrExpr } from "@/impl/ast/native_expr";
-import { DateExpression, ExpressionLike, NumExpression, StrExpression } from "./expression";
+import { collectNativeParts, NativeDtExpr, NativeNumExpr, NativePred, NativeStrExpr } from "@/impl/ast/native_expr";
+import { DateExpression, ExpressionLike, NumExpression, Predicate, StrExpression } from "./expression";
 import { ExpressionOrder } from "./utils";
 import { ExplicitDataType } from "@/impl/explicit";
 
@@ -78,8 +78,19 @@ function date(
     ) as any as DateExpression<Date>;
 }
 
+function pred(
+    strings: TemplateStringsArray, 
+    ...values: ReadonlyArray<NativeValueType>
+): Predicate {
+    return new NativePred(
+        collectNativeParts(strings, ...values),
+        false
+    ) as Predicate;
+}
+
 export const native = {
     num: num as NativeNumCreator,
     str,
-    date
+    date,
+    pred
 };

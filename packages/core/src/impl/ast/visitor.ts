@@ -17,7 +17,7 @@ import { AggregateExpr } from "./aggregate_expr";
 import { CoalesceExprContract } from "./coalesce_expr";
 import type { DtDiffExpr, DtPlusExpr } from "./dt_expr";
 import { AbstractExpr } from "./expr";
-import { NativeExprContract } from "./native_expr";
+import { NativeExprContract, NativePredContract } from "./native_expr";
 import type { BinaryNumExpr, UnaryMinusExpr } from "./num_expr";
 import type { BetweenPred, CmpPred, CompoundPred, ConstantPred, EsOpPred, InCollectionPred, InSubQueryPred, LikePred, NullityPred } from "./pred";
 import type { PropExprContract } from "./prop_expr";
@@ -80,6 +80,8 @@ export interface Visitor {
     visitIsPred(pred: IsPred): void;
 
     visitNativeExpr(expr: NativeExprContract): void;
+
+    visitNativePred(pred: NativePredContract): void;
 
     visitSubQueryExpr(expr: SubQueryExprContract): void;
 
@@ -287,6 +289,10 @@ export abstract class AbstractVisitor implements Visitor {
                 part.accept(this);
             }
         }
+    }
+
+    visitNativePred(pred: NativePredContract): void {
+        this.visitNativeExpr(pred);
     }
 
     visitSubQueryExpr(expr: SubQueryExprContract): void {

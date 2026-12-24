@@ -20,7 +20,6 @@ import { EntityProp } from "../entity_prop";
 import { AssociationEntity, AssociationProp } from "../association_entity";
 import { AnyModel, spi } from "@/index";
 import { Entity } from "../entity";
-import { DeleteMode } from "@/dsl/delete";
 
 export interface InsertContract {
 
@@ -42,6 +41,7 @@ export interface InsertContract {
 }
 
 export interface InsertConflict {
+    readonly replacedByMerge: boolean;
     readonly props: ReadonlyArray<EntityProp | AssociationProp>;
     readonly bindings: ReadonlyArray<Binding> | undefined;
     readonly targetTable: AbstractTable | undefined;
@@ -65,6 +65,8 @@ export interface MergeContract {
     readonly matchedBindings: ReadonlyArray<spi.Binding> | undefined;
 
     readonly unmatchedBindings: ReadonlyArray<spi.Binding> | undefined;
+
+    readonly isFakeUpdate: boolean;
 
     readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp | typeof INSERTED_FLAG> | undefined;
 }
@@ -96,8 +98,6 @@ export interface DeleteContract {
     readonly wherePred: AbstractPred | undefined;
 
     readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp> | undefined;
-
-    readonly mode: DeleteMode;
 }
 
 export interface Binding {

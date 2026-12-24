@@ -22,10 +22,16 @@ import { AbstractDtExpr } from "./dt_expr";
 import { NativeValueType } from "@/dsl/native";
 import { getInternalFactory } from "./internal_factory";
 import { ExplicitDataType } from "../explicit";
+import { AbstractPred } from "./pred";
 
 export interface NativeExprContract {
 
     readonly parts: ReadonlyArray<NativePart>;
+}
+
+export interface NativePredContract extends NativeExprContract {
+
+    readonly neg: boolean;
 }
 
 export type NativePart = string | ExpressionLike | ReadonlyArray<ExpressionLike> | ReadonlyArray<ExpressionOrder>;
@@ -112,5 +118,23 @@ export class NativeDtExpr extends AbstractDtExpr implements NativeExprContract {
 
     constructor(readonly parts: ReadonlyArray<NativePart>) {
         super();
+    }
+}
+
+export class NativePred extends AbstractPred implements NativePredContract {
+
+    constructor(
+        readonly parts: ReadonlyArray<NativePart>,
+        readonly neg: boolean
+    ) {
+        super();
+    }
+
+    negative(): NativePred {
+        return new NativePred(this.parts, !this.neg);
+    }
+
+    accept(visitor: Visitor): void {
+        visitor.visitNativePred(this);
     }
 }

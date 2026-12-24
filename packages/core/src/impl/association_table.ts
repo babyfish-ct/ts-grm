@@ -27,6 +27,7 @@ import { __ModelLike } from "@/dsl/table_internal_types";
 import { JoinType } from "@/dsl/table";
 import { ArgumentError, StateError } from "@/error/common";
 import { Expression } from "@/dsl";
+import { EntityProp } from "./entity_prop";
 
 export class AbstractAssociationTable implements AbstractTable {
 
@@ -37,6 +38,8 @@ export class AbstractAssociationTable implements AbstractTable {
     private _lockedInfo: LockedInfo | undefined = undefined;
 
     private _joinDisabledReason: string | undefined = undefined;
+
+    private _lockSuspendCount = 0;
 
     constructor(
         readonly __associationEntity: AssociationEntity,
@@ -99,7 +102,7 @@ export class AbstractAssociationTable implements AbstractTable {
     }
 
     get __lockedInfo(): LockedInfo | undefined {
-        return this._lockedInfo;
+        return this._lockSuspendCount === 0 ? this._lockedInfo : undefined;
     }
 
     get __joinDisabledReason(): string | undefined {
@@ -218,6 +221,14 @@ export class AbstractAssociationTable implements AbstractTable {
         return cloned;
     }
 
+    __suspendLock(): void {
+        this._lockSuspendCount++;
+    }
+
+    __resumeLock(): void {
+        this._lockSuspendCount--;
+    }
+
     __disableJoin(reason: string): AbstractAssociationTable {
         if (this.__joinOperation != null) {
             throw new StateError(
@@ -229,7 +240,7 @@ export class AbstractAssociationTable implements AbstractTable {
         return cloned;
     }
 
-    __expression(prop: AssociationProp): Expression<any> {
+    __expression(prop: AssociationProp | EntityProp): Expression<any> {
         if (prop.props != null) {
             throw new ArgumentError(`The property "${prop.toString()}" is not scalar property`);
         }
@@ -238,7 +249,7 @@ export class AbstractAssociationTable implements AbstractTable {
 
     private static _expression(
         parent: any, 
-        prop: AssociationProp, 
+        prop: AssociationProp | EntityProp, 
         isTail: boolean
     ): any {
         const parentProp = prop.parentProp;

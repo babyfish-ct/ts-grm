@@ -42,6 +42,10 @@ export interface AssociationModel<
     readonly targetEntity: Entity;
 
     readonly targetKeyProp: EntityProp;
+
+    readonly inversedModel: AssociationModel<
+        TTargetModel, TTargetKey, TSourceModel, TSourceKey
+    >;
 }
 
 export type AnyAssociationModel = AssociationModel<AnyModel, any, AnyModel, any>;
@@ -55,7 +59,7 @@ export function associationModel<
 ): __MakeAssociationModel<TModel, TAssociationKey> {
     const sourceEntity = Entity.of(model);
     const associationProp = sourceEntity.prop(associationKey);
-    return new AssociationModelImpl(associationProp) as any;
+    return new AssociationModelImpl(associationProp, false) as any;
 }
 
 export type AssociationTable<

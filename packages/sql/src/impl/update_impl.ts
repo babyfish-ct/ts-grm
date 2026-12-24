@@ -68,7 +68,7 @@ export class UpdateImpl<
     }
 }
 
-class ReturnedUpdateImpl<
+export class ReturnedUpdateImpl<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
 > implements ReturnedUpdate<TModel, TKeys>, spi.Node, spi.UpdateContract {

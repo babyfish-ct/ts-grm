@@ -32,6 +32,7 @@ import {
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { executeMerge } from "./mutation_executor/execute_merge";
 import { importedPropsOf } from "./utils";
+import { readonly } from "zod";
 
 export class MergeImpl<
     TModel extends AnyModel | AnyAssociationModel
@@ -48,7 +49,8 @@ export class MergeImpl<
         readonly sourceTable: spi.AbstractTable,
         readonly condition: spi.AbstractPred,
         readonly matchedBindings: ReadonlyArray<spi.Binding> | undefined,
-        readonly unmatchedBindings: ReadonlyArray<spi.Binding> | undefined
+        readonly unmatchedBindings: ReadonlyArray<spi.Binding> | undefined,
+        readonly isFakeUpdate: boolean
     ) {
         if (matchedBindings == null && unmatchedBindings == null) {
             throw new err.ArgumentError(
@@ -96,6 +98,7 @@ export class MergeImpl<
             this.condition,
             this.matchedBindings,
             this.unmatchedBindings,
+            this.isFakeUpdate,
             returnedProps
         );
     }
@@ -109,7 +112,7 @@ export class MergeImpl<
     }
 }
 
-class ReturnedMergeImpl<
+export class ReturnedMergeImpl<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
 > implements ReturnedMerge<
@@ -126,6 +129,7 @@ class ReturnedMergeImpl<
         readonly condition: spi.AbstractPred,
         readonly matchedBindings: ReadonlyArray<spi.Binding> | undefined,
         readonly unmatchedBindings: ReadonlyArray<spi.Binding> | undefined,
+        readonly isFakeUpdate: boolean,
         readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG> | undefined
     ) {}
 

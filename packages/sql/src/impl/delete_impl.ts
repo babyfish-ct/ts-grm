@@ -13,9 +13,24 @@
  */
 
 import { SqlClientImplementor } from "@/sql_client";
-import { __MutatedMembers, __MutatedReturn, AnyAssociationModel, AnyModel, AtLeastOne, Delete, DeleteMode, err, MutationResult, MutationResultWithData, ReturnedDelete, spi } from "@ts-grm/core";
+import { 
+    __MutatedMembers, 
+    __MutatedReturn, 
+    AnyAssociationModel, 
+    AnyModel, 
+    AtLeastOne, 
+    Delete, 
+    DeleteOptions, 
+    DeletionResult, 
+    DeletionResultWithData, 
+    err, 
+    ReturnableDeleteOptions, 
+    ReturnedDelete, 
+    spi 
+} from "@ts-grm/core";
 import { mutatedPropsOf } from "./utils";
 import { executeDelete } from "./mutation_executor/execute_delete";
+import { InheritanceDirection } from "./mutation_executor/delete_node";
 
 export class DeleteImpl<
     TModel extends AnyModel | AnyAssociationModel
@@ -25,8 +40,7 @@ export class DeleteImpl<
         private readonly _sqlClient: SqlClientImplementor,
         readonly model: AnyModel | AnyAssociationModel,
         readonly tables: ReadonlyArray<spi.AbstractTable>,
-        readonly wherePred: spi.AbstractPred | undefined,
-        readonly mode: DeleteMode
+        readonly wherePred: spi.AbstractPred | undefined
     ) {
     }
 
@@ -34,21 +48,20 @@ export class DeleteImpl<
         return undefined;
     }
 
-    setMode(mode: DeleteMode): Delete<TModel> {
-        if (this.mode === mode) {
-            return this;
-        }
-        return new DeleteImpl(
+    execute(
+        options?: DeleteOptions
+    ): Promise<DeletionResult> {
+        return executeDelete(
             this._sqlClient, 
-            this.model, 
-            this.tables, 
-            this.wherePred, 
-            mode
-        );
-    }
-
-    execute(): Promise<MutationResult> {
-        return executeDelete(this._sqlClient, this, { nullAsUndefined: false }) as any;
+            this, 
+            { 
+                mode: options?.mode ?? "AUTO",
+                dissociateAction: options?.dissociateAction ?? "NONE",
+                nullableDissociateAction: options?.nullableDissociateAction ?? options ?.dissociateAction ?? "NONE",
+                nullAsUndefined: false 
+            },
+            { direction: InheritanceDirection.Both }
+        ) as any;
     }
 
     returning<
@@ -62,7 +75,7 @@ export class DeleteImpl<
         const driver = this._sqlClient.driver;
         if (!driver.updateStrategy.returnable) {
             throw new err.StateError(
-                `The current database (${driver.name}) does not support the RETURNING clause in UPDATE statements.`
+                `The current database (${driver.name}) does not support the RETURNING clause in DELETE statements.`
             );
         }
         const returnedProps = mutatedPropsOf(this.model, keys as ReadonlyArray<string>);
@@ -71,8 +84,7 @@ export class DeleteImpl<
             this.model,
             this.tables,
             this.wherePred,           
-            returnedProps,
-            this.mode
+            returnedProps
         );
     }
 
@@ -81,7 +93,7 @@ export class DeleteImpl<
     }
 }
 
-class ReturnedDeleteImpl<
+export class ReturnedDeleteImpl<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
 > implements ReturnedDelete<TModel, TKeys>, spi.Node, spi.DeleteContract {
@@ -91,48 +103,61 @@ class ReturnedDeleteImpl<
         readonly model: AnyModel | AnyAssociationModel,
         readonly tables: ReadonlyArray<spi.AbstractTable>,
         readonly wherePred: spi.AbstractPred | undefined,
-        readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined,
-        readonly mode: DeleteMode
+        readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined
     ) {
-    }
-
-    setMode(mode: DeleteMode): ReturnedDelete<TModel, TKeys> {
-        if (this.mode === mode) {
-            return this;
-        }
-        return new ReturnedDeleteImpl(
-            this._sqlClient, 
-            this.model, 
-            this.tables, 
-            this.wherePred, 
-            this.returnedProps,
-            mode
-        );
     }
 
     execute<
         TNullAsUndefined extends boolean = false
     >(
-        options?: {
-            readonly nullAsUndefined: TNullAsUndefined
-        }
+        options?: ReturnableDeleteOptions<TNullAsUndefined>
     ): Promise<
         TKeys["length"] extends 1
-            ? MutationResultWithData<
+            ? DeletionResultWithData<
                 __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
             >
-            : MutationResultWithData<{
+            : DeletionResultWithData<{
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
             }>
     > {
         return executeDelete(
             this._sqlClient, 
             this, 
-            { nullAsUndefined: options?.nullAsUndefined ?? false }
+            {
+                mode: options?.mode ?? "AUTO",
+                dissociateAction: options?.dissociateAction ?? "NONE",
+                nullableDissociateAction: options?.nullableDissociateAction ?? options ?.dissociateAction ?? "NONE", 
+                nullAsUndefined: options?.nullAsUndefined ?? false 
+            },
+            { direction: InheritanceDirection.Both }
         ) as any;
     }
 
     accept(visitor: spi.Visitor) {
         visitor.visitDelete(this);
     }
+}
+
+export function createDeleteContract(
+    sqlClient: SqlClientImplementor,
+    model: AnyModel | AnyAssociationModel,
+    tables: ReadonlyArray<spi.AbstractTable>,
+    wherePred: spi.AbstractPred | undefined,
+    returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined
+): spi.DeleteContract {
+    if (returnedProps == null) {
+        return new DeleteImpl(
+            sqlClient,
+            model,
+            tables,
+            wherePred
+        );
+    }
+    return new ReturnedDeleteImpl(
+        sqlClient,
+        model,
+        tables,
+        wherePred,
+        returnedProps
+    );
 }

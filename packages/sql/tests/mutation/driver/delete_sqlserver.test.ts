@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
 import { useSqlServerClientWithData } from "../../data_utils";
-import { setRollbackOnly } from "../utils";
+import { deletionResultJSON, setRollbackOnly } from "../utils";
 import { dsl } from "@ts-grm/core";
-import { AUTHOR, BOOK } from "../../model/model";
+import { AUTHOR, BOOK, ORDER } from "../../model/model";
 
 describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
 
@@ -35,9 +35,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: [2],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -71,9 +72,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: ["Alex"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -105,9 +107,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: ["Alex"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ] 
+            rows: [ [ 1, 2 ], [ 2, 2 ], [ 3, 2 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -157,9 +160,10 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: [1, "%graphql%"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 7, 10 ], [ 1, 1 ], [ 2, 1 ] ] 
+            rows: [ [ 7, 10 ], [ 1, 1 ], [ 2, 1 ] ],
+            dissociatedMap: {}
         });
     });
 
@@ -211,9 +215,120 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             args: [1, "%graphql%"],
             purpose: "delete(AUTO)"
         });
-        expect(result).toEqual({ 
+        expect(deletionResultJSON(result)).toEqual({ 
             affectedRowCount: 3, 
-            rows: [ [ 7, 10 ], [ 1, 1 ], [ 2, 1 ] ] 
+            rows: [ [ 7, 10 ], [ 1, 1 ], [ 2, 1 ] ],
+            dissociatedMap: {}
+        });
+    });
+
+    it("dissociateByEmbeddedKey", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createDelete(ORDER, order => order.id().x.eq(1))
+                .execute({
+                    dissociateAction: "DELETE"
+                });
+        });
+        sqlRecord.assert(
+            {
+                sql: `
+                    delete tb_1_
+                    from 
+                        ORDER_ITEM tb_1_
+                    where 
+                        exists(
+                            select 
+                                1
+                            from [ORDER] tb_2_
+                            where 
+                                    tb_2_.X = tb_1_.order_x
+                                and
+                                    tb_2_.A = tb_1_.order_y_a
+                                and
+                                    tb_2_.B = tb_1_.order_y_b
+                                and
+                                    tb_2_.X = @p1
+                        )
+                `,
+                args: [1],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete tb_1_
+                    from 
+                        ORDER_TAG_MAPPING tb_1_
+                    where 
+                        exists(
+                            select 
+                                1
+                            from [ORDER] tb_2_
+                            where 
+                                    tb_2_.X = tb_1_.order_x
+                                and
+                                    tb_2_.A = tb_1_.order_y_a
+                                and
+                                    tb_2_.B = tb_1_.order_y_b
+                                and
+                                    tb_2_.X = @p1
+                        )
+                `,
+                args: [1],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete tb_1_
+                    from 
+                        ORDER_COMMENT_MAPPING tb_1_
+                    where 
+                        exists(
+                            select 
+                                1
+                            from [ORDER] tb_2_
+                            where 
+                                    tb_2_.X = tb_1_.order_x
+                                and
+                                    tb_2_.A = tb_1_.order_y_a
+                                and
+                                    tb_2_.B = tb_1_.order_y_b
+                                and
+                                    tb_2_.X = @p1
+                        )
+                `,
+                args: [1],
+                purpose: "delete(PHYSICAL)"
+            }, {
+                sql: `
+                    delete tb_1_
+                    from 
+                        [ORDER] tb_1_
+                    where 
+                        tb_1_.X = @p1
+                `,
+                args: [1],
+                purpose: "delete(AUTO)"
+            }
+        );
+        expect(deletionResultJSON(result)).toEqual({
+            affectedRowCount: 2,
+            dissociatedMap: {
+                '←OrderItem.orderId': {
+                    affectedRowCount: 4,
+                    path: '←OrderItem.orderId',
+                    dissociatedMap: {}
+                },
+                '←MiddleTable(Order.tags).sourceId': {
+                    affectedRowCount: 4,
+                    path: '←MiddleTable(Order.tags).sourceId',
+                    dissociatedMap: {}
+                },
+                '←MiddleTable(Order.comments).sourceId': {
+                    affectedRowCount: 2,
+                    path: '←MiddleTable(Order.comments).sourceId',
+                    dissociatedMap: {}
+                }
+            }
         });
     });
 });

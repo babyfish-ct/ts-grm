@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
 import { useSqlServerClientWithData } from "../../data_utils";
 import { setRollbackOnly } from "../utils";
-import { BOOK } from "../../model/model";
+import { BOOK, LEARNING_LINK } from "../../model/model";
 import { dsl, INSERTED_FLAG } from "@ts-grm/core";
 
 describe.runIf(isExternalDbTestEnabled)("MergeSqlServerTest", () => {
@@ -51,7 +51,7 @@ describe.runIf(isExternalDbTestEnabled)("MergeSqlServerTest", () => {
                         PRICE decimal(10, 2) '$[3]',
                         STORE_ID bigint '$[4]'
                     )
-                ) __merged_source(
+                ) merged_source__(
                     TYPE,
                     NAME,
                     EDITION,
@@ -59,12 +59,12 @@ describe.runIf(isExternalDbTestEnabled)("MergeSqlServerTest", () => {
                     STORE_ID
                 )
                 on 
-                        tb_1_.NAME = __merged_source.NAME
+                        tb_1_.NAME = merged_source__.NAME
                     and
-                        tb_1_.EDITION = __merged_source.EDITION
+                        tb_1_.EDITION = merged_source__.EDITION
                 when matched then
                     update set
-                        PRICE = tb_1_.PRICE + __merged_source.PRICE
+                        PRICE = tb_1_.PRICE + merged_source__.PRICE
                 when not matched then
                     insert(
                         TYPE,
@@ -73,11 +73,11 @@ describe.runIf(isExternalDbTestEnabled)("MergeSqlServerTest", () => {
                         PRICE,
                         STORE_ID
                     ) values(
-                        __merged_source.TYPE,
-                        __merged_source.NAME,
-                        __merged_source.EDITION,
-                        __merged_source.PRICE,
-                        __merged_source.STORE_ID
+                        merged_source__.TYPE,
+                        merged_source__.NAME,
+                        merged_source__.EDITION,
+                        merged_source__.PRICE,
+                        merged_source__.STORE_ID
                     )
                 output 
                     inserted.ID,
@@ -93,6 +93,62 @@ describe.runIf(isExternalDbTestEnabled)("MergeSqlServerTest", () => {
                 [ 100, true ], 
                 [ 12, false ] 
             ] 
+        });
+    });
+
+    it("mergeAssociation", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createMerge(dsl.associationModel(BOOK, "authors"))
+                .using(
+                    dsl.baseQuery(LEARNING_LINK, (q, link) => {
+                        return q.select({
+                            a: link.studentId,
+                            b: link.courseId
+                        });
+                    })
+                )
+                .on(ctx => 
+                    dsl.tuple(ctx.old.sourceId, ctx.old.targetId).eq(
+                        dsl.tuple(ctx.new.a, ctx.new.b)
+                    )
+                )
+                .matched()
+                .unmatched(ctx => ctx
+                    .insert("sourceId", ctx.new.a)
+                    .insert("targetId", ctx.new.b)
+                )
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                merge into book_author_mapping tb_1_
+                using(
+                    select 
+                        tb_3_.STUDENT_ID c1,
+                        tb_3_.COURSE_ID c2
+                    from LEARNING_LINK tb_3_
+                ) tb_2_
+                on 
+                        tb_1_.book_id = tb_2_.c1
+                    and
+                        tb_1_.author_id = tb_2_.c2
+                when not matched then
+                    insert(
+                        book_id,
+                        author_id
+                    ) values(
+                        tb_2_.c1,
+                        tb_2_.c2
+                    )
+                ;
+            `,
+            args: [],
+            purpose: "merge"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 5
         });
     });
 });

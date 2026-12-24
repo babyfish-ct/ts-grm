@@ -385,8 +385,7 @@ export class SqlClientImpl implements SqlClientImplementor {
             this,
             args[0] as AnyModel | AnyAssociationModel,
             tables,
-            predicate as any as spi.AbstractPred | undefined,
-            "AUTO"
+            predicate as any as spi.AbstractPred | undefined
         );
     }
 

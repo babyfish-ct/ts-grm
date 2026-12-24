@@ -240,6 +240,8 @@ export type StatementRecord = {
     readonly purpose: string;
 }
 
+export const UNKNOWN_ARG = Symbol("<unknown_arg>");
+
 class SqlRecordImpl implements SqlRecord {
 
     private readonly _statements: Array<StatementRecord> = [];
@@ -259,8 +261,14 @@ class SqlRecordImpl implements SqlRecord {
         for (let i = 0; i < statements.length; i++) {
             expect(this._statements[i]!.sql, `The sql of statments[${i}]`)
                 .toEqual(normalizeCode(statements[i]!.sql));
-            expect(this._statements[i]!.args, `The args of statments[${i}]`)
-                .toEqual(statements[i]!.args);
+            expect(this._statements[i]!.args.length, `The args length of statments[${i}]`)
+                .toEqual(statements[i]!.args.length);
+            for (let ii = 0; ii < statements[i]!.args.length; ii++) {
+                if (statements[i]!.args[ii] !== UNKNOWN_ARG) {
+                    expect(this._statements[i]!.args[ii], `The args[${ii}] of statments[${i}]`)
+                        .toEqual(statements[i]!.args[ii]);
+                }
+            }
             expect(this._statements[i]!.purpose, `The purpose of statments[${i}]`)
                 .toEqual(statements[i]!.purpose);
         }

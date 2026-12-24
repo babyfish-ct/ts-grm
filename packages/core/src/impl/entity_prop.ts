@@ -719,6 +719,12 @@ export class EntityProp {
                 ? this.declaringEntity.prop(this._data.calculatorData.calculator.sourceKeyPropName)
                 : this.declaringEntity.idProp;
         }
+        if (this.parentProp != null) {
+            this.parentProp._resolve(2);
+            this._thisKeyProp = this.parentProp._thisKeyProp?.sub(this.name);
+            this._targetKeyProp = this.parentProp._targetKeyProp?.sub(this.name);
+            return;
+        }
         if (this._middleEntity != null) {
             this._thisKeyProp = this._middleEntity.joinThisProp.targetKeyProp;
             this._targetKeyProp = this._middleEntity.joinTargetProp.targetKeyProp;

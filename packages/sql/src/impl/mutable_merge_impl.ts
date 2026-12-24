@@ -161,7 +161,7 @@ class MutableMergeByValuesImpl<
             throw new err.ArgumentError(`The "rows.length" cannot be null`);
         }
         const sourceRows = rows.map(row => new SourceRowImpl(row));
-        const sourceTable = toTable(this._model).__lock("__merged_source", this._keys) as any as PartialTable<TModel, TKeys[number]>;
+        const sourceTable = toTable(this._model).__lock(MERGED_SOURCE, this._keys) as any as PartialTable<TModel, TKeys[number]>;
         return new MutableMergeMatcherImpl(this._sqlClient, this._model, sourceRows, this._valueProps, sourceTable);
     }
 }
@@ -352,7 +352,10 @@ class MutableMergeUnmatchableImpl<
             this._sourceTable as any,
             this._predicate as any,
             this._matchedBindings,
-            bindings.length !== 0 ? bindings : undefined
+            bindings.length !== 0 ? bindings : undefined,
+            false
         );
     }
 }
+
+export const MERGED_SOURCE = "merged_source__";

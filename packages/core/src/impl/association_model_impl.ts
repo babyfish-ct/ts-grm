@@ -47,20 +47,66 @@ export class AssociationModelImpl<
 
     readonly targetKeyProp: EntityProp;
 
+    private readonly _originalProp: EntityProp;
+
+    private readonly _isInverse: boolean;
+
+    private _inversedModel: AssociationModelImpl<
+        TTargetModel, TTargetKey, TSourceModel, TSourceKey
+    > | undefined;
+
     constructor(
-        private readonly _originalProp: EntityProp
+        prop: EntityProp,
+        inverse: boolean
     ) {
-        this.sourceEntity = _originalProp.declaringEntity;
-        this.targetEntity =  _originalProp.targetEntity!;
-        this.sourceKeyProp = _originalProp.thisKeyProp ?? makeErr(
-            `Cannot create association model for "${
-                _originalProp.toString()
-            }" because it is not based on middle table`
-        );
-        this.targetKeyProp = _originalProp.targetKeyProp!;
+        if (inverse) {
+            this.sourceEntity = prop.targetEntity!;
+            this.targetEntity =  prop.declaringEntity;
+            this.sourceKeyProp = prop.targetKeyProp!;
+            this.targetKeyProp = prop.thisKeyProp ?? makeErr(
+                `Cannot create association model for "${
+                    prop.toString()
+                }" because it is not based on middle table`
+            );
+            if (prop.oppositeProp != null) {
+                this._originalProp = prop.oppositeProp;
+                this._isInverse = false;
+            } else {
+                this._originalProp = prop;
+                this._isInverse = true;
+            }
+        } else {
+            this.sourceEntity = prop.declaringEntity;
+            this.targetEntity =  prop.targetEntity!;
+            this.sourceKeyProp = prop.thisKeyProp ?? makeErr(
+                `Cannot create association model for "${
+                    prop.toString()
+                }" because it is not based on middle table`
+            );
+            this.targetKeyProp = prop.targetKeyProp!;
+            this._originalProp = prop;
+            this._isInverse = false;
+        }
     }
 
     toEntity(): AssociationEntity {
+        if (this._isInverse) {
+            return this._originalProp.targetEntity!.inverseAssociation(
+                this._originalProp.declaringEntity, 
+                this._originalProp.name
+            );
+        }
         return this._originalProp.declaringEntity.association(this._originalProp.name);
+    }
+
+    get inversedModel(): AssociationModel<
+        TTargetModel, TTargetKey, TSourceModel, TSourceKey
+    > {
+        let inversed = this._inversedModel;
+        if (inversed == null) {
+            this._inversedModel = inversed = new AssociationModelImpl(this._originalProp, !this._isInverse);
+            inversed._inversedModel = this;
+        }
+        return inversed;
     }
 }

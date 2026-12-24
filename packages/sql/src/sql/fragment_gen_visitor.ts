@@ -25,9 +25,8 @@ import { addTypeMatch } from "./utils";
 import { LambdaJoinFetchVisitor } from "@/impl/query_executor/join_fetch_visitor";
 import { createRenderTools } from "./render_tools";
 import { INSERTED_FLAG } from "@ts-grm/core";
-import { fakeUpdatedProp } from "@/impl/mutation_executor/utils";
+import { FAKE_UPDATE_COMMENT, fakeUpdatedProp } from "@/impl/mutation_executor/utils";
 import { insertedSourceBaseQuery, usingInsertedSourceBaseQuery } from "@/impl/inserted_source";
-import { is } from "zod/v4/locales/index.js";
 
 export class FragmentGenGenVisitor extends spi.AbstractVisitor {
 
@@ -254,7 +253,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                     }
                     this._compositeStack.current.add(
                         cteTable === realTable
-                            ? "__inserted_source"
+                            ? "inserted_source__"
                             : cteTable.alias
                     );
                     const metadata = cteTable.baseQueryMetadata!;
@@ -305,7 +304,11 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             const baseModel = insert.source as spi.BaseModelImplementor<any>;
             const realTable = this._toRealTable(insert.sourceTable!);
             if (baseModel.__isCte) {
-                this._compositeStack.current.add("select * from __inserted_source");
+                this._compositeStack.current.add("select * from inserted_source__");
+                const sourceQuery = insertedSourceBaseQuery();
+                if (sourceQuery != null) {
+                    this._compositeStack.current.add("\nwhere 1 = 1");
+                }
             } else {
                 this._compositeStack.current.add(this._tableFragmentCreator.createDefinition(realTable, true));
             }
@@ -331,7 +334,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             } else if (bindings.length === 0) {
                 this._compositeStack.current
                     .add(duplicatedKey ? " update " : " do update set")
-                    .add(" /* fake update */ ");
+                    .add(FAKE_UPDATE_COMMENT);
                 if (extraUpdateIdRender != null) {
                     extraUpdateIdRender(insert.entity as spi.Entity, this._strategy, this._nodeRenderContext);
                 } else {
@@ -389,7 +392,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 using _ = this._compositeStack.with(new Scope("VALUES"));
                 this._nodeRender.renderSourceRows(merge.source as Iterable<spi.SourceRow>, merge.valueProps!, this.sqlClient, this._nodeRenderContext);
             }
-            this._compositeStack.current.add(" __merged_source");
+            this._compositeStack.current.add(" merged_source__");
             if (!this.sqlClient.driver.sourceRowsAsQuery) {
                 using _ = this._compositeStack.with(new Scope("VALUES"));
                 for (const prop of merge.valueProps!) {
@@ -399,6 +402,9 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 }
             }
         } else {
+            if (sourceTable.symbol.__isCte) {
+                this._compositeStack.current.add(" ");
+            }
             using _ = this._compositeStack.with(new Source([sourceTable], undefined));
         }
 
@@ -412,6 +418,9 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             this._compositeStack.current.add("\nwhen matched then");
             using _ = this._compositeStack.with(new Scope("INDENT"));
             this._compositeStack.current.add("update set");
+            if (merge.isFakeUpdate) {
+                this._compositeStack.current.add(FAKE_UPDATE_COMMENT);
+            }
             using __ = this._compositeStack.with(new Scope("COMMA"));
             for (const binding of merge.matchedBindings) {
                 this._compositeStack.current.separator();
@@ -850,6 +859,16 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             } else {
                 (part as spi.AbstractExpr<any>).accept(this);
             }
+        }
+    }
+
+    visitNativePred(pred: spi.NativePredContract): void {
+        if (pred.neg) {
+            this._compositeStack.current.add("not ");
+            using _ = this._compositeStack.with(new Scope("VALUES"));
+            this.visitNativeExpr(pred);
+        } else {
+            this.visitNativeExpr(pred);
         }
     }
 

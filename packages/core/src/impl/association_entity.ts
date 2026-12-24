@@ -136,6 +136,10 @@ export class AssociationEntity {
 
     toString(): string {
         if (this.isInverseOriginalProp) {
+            const oppsite = this.originalProp.oppositeProp;
+            if (oppsite != null) {
+                return `MiddleTable(${oppsite.toString()})`;
+            }
             return `MiddleTable(←${this.originalProp.toString()})`;
         }
         return `MiddleTable(${this.originalProp.toString()})`;
@@ -151,6 +155,10 @@ export class AssociationEntity {
             this._tableCtor = ctor = createAssociationTableClass(this);
         }
         return ctor;
+    }
+
+    get model(): AnyAssociationModel {
+        return new AssociationModelImpl(this.originalProp, this.isInverseOriginalProp);
     }
 
     static of(model: AnyAssociationModel) {
@@ -367,6 +375,9 @@ export class AssociationPropImpl implements AssociationProp {
     }
 
     fillProps(entityProp: EntityProp) {
+        this.targetKeyProp = this.parentProp != null 
+            ? this.parentProp.targetKeyProp?.sub(this.name)
+            : entityProp;
         if (entityProp.props == null) {
             this.scalarType = entityProp.scalarType;
             this.explicitDataType = entityProp.explicitDataType;

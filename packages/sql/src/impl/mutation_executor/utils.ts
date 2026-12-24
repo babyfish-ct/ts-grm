@@ -1,4 +1,4 @@
-import { INSERTED_FLAG, spi, TransactionOptions } from "@ts-grm/core";
+import { DeletePath, INSERTED_FLAG, spi, TransactionOptions } from "@ts-grm/core";
 import { DataRow, DataRows } from "../data_row_reader";
 import { convertData } from "../data_converter";
 
@@ -75,8 +75,21 @@ export const DEFAULT_TRANSACTION_OPTIONS: TransactionOptions = {
 };
 
 export interface MutationResult {
-    readonly affectedRowCount?: number;
-    readonly rows?: ReadonlyArray<any>;
+    readonly affectedRowCount: number;
+    readonly rows?: ReadonlyArray<any> | undefined;
+}
+
+export interface DeletionResult extends MutationResult {
+    readonly dissociatedMap: {
+        readonly [key: string]: DissociationResult;
+    }
+}
+
+export interface DissociationResult extends MutationResult {
+    readonly path: DeletePath;
+    readonly dissociatedMap: {
+        readonly [key: string]: DissociationResult;
+    }
 }
 
 export function fakeUpdatedProp(
@@ -94,3 +107,5 @@ export function fakeUpdatedProp(
     }
     return result?.prop ?? conflictProps[0]!;
 }
+
+export const FAKE_UPDATE_COMMENT = " /* fake update */ ";

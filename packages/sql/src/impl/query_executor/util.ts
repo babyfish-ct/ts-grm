@@ -12,7 +12,9 @@
  * @author 陈涛 (Chen Tao)
  */
 
+import { Purpose } from "@/transaction/executor";
 import { __EntityTableLike, AtLeastTwo, BaseQuerySelectMapArgs, dsl, Expression, ExpressionLike, spi } from "@ts-grm/core";
+import { AsyncLocalStorage } from "async_hooks";
 
 export function capitalize(str: string): string {
     if (str.length === 0) {
@@ -87,4 +89,17 @@ export function filterSourceRows(
         typeNames.add(descendant.name);
     }
     return rows.filter(row => typeNames.has(row.typeName!));
+}
+
+const explicitPurposeStorage = new AsyncLocalStorage<Purpose>();
+
+export function usingExplicitPurpose<R>(
+    purpose: Purpose, 
+    fn: () => Promise<R>
+): Promise<R> {
+    return explicitPurposeStorage.run(purpose, fn);
+}
+
+export function getExplicitPurpose(): Purpose | undefined {
+    return explicitPurposeStorage.getStore();
 }

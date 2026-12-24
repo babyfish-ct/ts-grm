@@ -14,9 +14,8 @@
 
 import { SqlClientImplementor } from "@/sql_client";
 import { err, spi, View } from "@ts-grm/core";
-import { filterSourceRows } from "./util";
+import { filterSourceRows, usingExplicitPurpose } from "./util";
 import { CalculatorBinding } from "./data";
-import { usingExplicitPurpose } from "./execute_query";
 
 export function resolveTsFormulas(
     mapper: spi.DtoMapper,

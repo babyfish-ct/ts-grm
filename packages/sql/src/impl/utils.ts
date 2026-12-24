@@ -14,6 +14,7 @@
 
 import { AnyAssociationModel, AnyModel, BaseModel, err, INSERTED_FLAG, spi } from "@ts-grm/core";
 import { BaseModelImpl } from "./abstract_base_query_impl";
+import { entityOf } from "./insert_impl";
 
 export function toTables(
     args: ReadonlyArray<any>
@@ -31,7 +32,7 @@ export function toTable(
 ): spi.AbstractEntityTable | spi.AbstractAssociationTable | spi.TypedBaseTable {
     return model instanceof BaseModelImpl
         ? spi.createTypedBaseTable(model, undefined)
-        : spi.Entity.of(model as AnyModel).table(undefined);
+        : entityOf(model as AnyModel).table(undefined);
 }
 
 export function mutatedPropsOf(

@@ -17,6 +17,7 @@ import { SqlBuilder } from "@/sql/sql_builder";
 import { SqlClientImplementor } from "@/sql_client";
 import { spi } from "@ts-grm/core";
 import { DEFAULT_TRANSACTION_OPTIONS, MutationResult, processMutationRows } from "./utils";
+import { getExplicitPurpose } from "../query_executor/util";
 
 export async function executeUpdate(
     sqlClient: SqlClientImplementor,
@@ -29,12 +30,20 @@ export async function executeUpdate(
     const transactionManager = sqlClient.driver.transactionManager;
     if (update.returnedProps == null) {
         const affectedRowCount = await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
-            return await sqlClient.executor.executeUpdate(sql, args, { kind: "UPDATE" });
+            return await sqlClient.executor.executeUpdate(
+                sql, 
+                args, 
+                getExplicitPurpose() ?? { kind: "UPDATE" }
+            );
         });
         return { affectedRowCount };
     }
     const rows = await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
-        return await sqlClient.executor.executeQuery(sql, args, { kind: "UPDATE" });
+        return await sqlClient.executor.executeQuery(
+            sql, 
+            args, 
+            getExplicitPurpose() ?? { kind: "UPDATE" }
+        );
     });
     return {
         affectedRowCount: rows.length,

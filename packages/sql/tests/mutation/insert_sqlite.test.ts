@@ -130,7 +130,7 @@ describe("InsertSqliteTest", () => {
         sqlRecord.assert({
             sql: `
                 with 
-                    __inserted_source(c1, c2, c3, c4, c5) as (
+                    inserted_source__(c1, c2, c3, c4, c5) as (
                         select 
                             ?,
                             tb_1_.NAME,
@@ -148,7 +148,7 @@ describe("InsertSqliteTest", () => {
                     PRICE,
                     STORE_ID
                 )
-                select * from __inserted_source
+                select * from inserted_source__
                 returning 
                     ID,
                     NAME,
@@ -338,7 +338,7 @@ describe("InsertSqliteTest", () => {
                     NAME,
                     EDITION
                 ) do update set
-                    PRICE = PRICE + excluded.PRICE,
+                    PRICE = BOOK.PRICE + excluded.PRICE,
                     STORE_ID = excluded.STORE_ID
                 returning 
                     ID
@@ -445,7 +445,7 @@ describe("InsertSqliteTest", () => {
         });
     });
 
-    it("insertAssociationOnConflictDoFakeUpdate", async () => {
+    it("insertAssociationOnConflictDoFakeUpdateByDervicedModel", async () => {
         const result = await sqlClient.execute(async() => {
             setRollbackOnly(sqlClient);
             return await sqlClient
@@ -496,7 +496,64 @@ describe("InsertSqliteTest", () => {
         });
     });
 
-    it("insertAssociationOnConflictDoNothing", async () => {
+    it("insertAssociationOnConflictDoFakeUpdateByCteModel", async () => {
+        const result = await sqlClient.execute(async() => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createInsert(dsl.associationModel(BOOK, "authors"), "sourceId", "targetId")
+                .using("CTE", ctx => 
+                    ctx.source(LEARNING_LINK, (q, link) => {
+                        return q.select({
+                            sourceId: link.studentId,
+                            targetId: link.courseId
+                        })
+                    })
+                )
+                .onConflictAll()
+                .doFakeUpdate()
+                .returning("sourceId", "targetId")
+                .execute();
+        });
+        sqlRecord.log();
+        sqlRecord.assert({
+            sql: `
+                with 
+                    inserted_source__(c1, c2) as (
+                        select 
+                            tb_1_.STUDENT_ID,
+                            tb_1_.COURSE_ID
+                        from LEARNING_LINK tb_1_
+                        where 1 = 1
+                    )
+                insert into book_author_mapping(
+                    book_id,
+                    author_id
+                )
+                select * from inserted_source__
+                where 1 = 1
+                on conflict(
+                    book_id,
+                    author_id
+                ) do update set /* fake update */ book_id = excluded.book_id
+                returning 
+                    book_id,
+                    author_id
+            `,
+            args: [],
+            purpose: "insert"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 8,
+            rows: [
+                [ 1, 2 ], [ 1, 3 ],
+                [ 2, 1 ], [ 2, 4 ],
+                [ 3, 2 ], [ 3, 3 ],
+                [ 4, 1 ], [ 4, 4 ]
+            ]
+        });
+    });
+
+    it("insertAssociationOnConflictDoNothingByDerivedModel", async () => {
         const result = await sqlClient.execute(async() => {
             setRollbackOnly(sqlClient);
             return await sqlClient
@@ -524,6 +581,63 @@ describe("InsertSqliteTest", () => {
                     tb_1_.STUDENT_ID,
                     tb_1_.COURSE_ID
                 from LEARNING_LINK tb_1_
+                where 1 = 1
+                on conflict(
+                    book_id,
+                    author_id
+                ) do nothing
+                returning 
+                    book_id,
+                    author_id
+            `,
+            args: [],
+            purpose: "insert"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 5,
+            rows: [ 
+                [ 1, 3 ], 
+                [ 2, 4 ], 
+                [ 3, 3 ], 
+                [ 4, 1 ], [ 4, 4 ] 
+            ]
+        });
+    });
+
+    it("insertAssociationOnConflictDoNothingByCteModel", async () => {
+        const result = await sqlClient.execute(async() => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createInsert(dsl.associationModel(BOOK, "authors"), "sourceId", "targetId")
+                .using("CTE", ctx => 
+                    ctx.source(LEARNING_LINK, (q, link) => {
+                        return q.select({
+                            sourceId: link.studentId,
+                            targetId: link.courseId
+                        })
+                    })
+                )
+                .onConflictAll()
+                .doNothing()
+                .returning("sourceId", "targetId")
+                .execute();
+        });
+        sqlRecord.log();
+        sqlRecord.assert({
+            sql: `
+                with 
+                    inserted_source__(c1, c2) as (
+                        select 
+                            tb_1_.STUDENT_ID,
+                            tb_1_.COURSE_ID
+                        from LEARNING_LINK tb_1_
+                        where 1 = 1
+                    )
+                insert into book_author_mapping(
+                    book_id,
+                    author_id
+                )
+                select * from inserted_source__
                 where 1 = 1
                 on conflict(
                     book_id,

@@ -49,12 +49,12 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
                         unnest($3::integer[]) EDITION,
                         unnest($4::numeric(10, 2)[]) PRICE,
                         unnest($5::bigint[]) STORE_ID
-                ) __merged_source
+                ) merged_source__
                 on 
-                    (tb_1_.NAME, tb_1_.EDITION) = (__merged_source.NAME, __merged_source.EDITION)
+                    (tb_1_.NAME, tb_1_.EDITION) = (merged_source__.NAME, merged_source__.EDITION)
                 when matched then
                     update set
-                        PRICE = tb_1_.PRICE + __merged_source.PRICE
+                        PRICE = tb_1_.PRICE + merged_source__.PRICE
                 when not matched then
                     insert(
                         TYPE,
@@ -63,11 +63,11 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
                         PRICE,
                         STORE_ID
                     ) values(
-                        __merged_source.TYPE,
-                        __merged_source.NAME,
-                        __merged_source.EDITION,
-                        __merged_source.PRICE,
-                        __merged_source.STORE_ID
+                        merged_source__.TYPE,
+                        merged_source__.NAME,
+                        merged_source__.EDITION,
+                        merged_source__.PRICE,
+                        merged_source__.STORE_ID
                     )
                 returning 
                     ID,

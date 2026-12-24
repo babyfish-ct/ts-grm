@@ -28,6 +28,8 @@ export interface SqlClientOptions {
 
     readonly maxJoinFetchOffset: number;
 
+    readonly maxDissociateSubQueryDepth: number;
+
     /**
      * No matter {@link Driver.isUnorderedPaginationAllowed},
      * Forbie the unordered pagination

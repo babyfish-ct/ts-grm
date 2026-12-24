@@ -69,7 +69,19 @@ export type {
     ReturnedMerge
 } from "./merge";
 export type { MutableUpdate, Update, ReturnedUpdate } from "./update";
-export type { Delete, ReturnedDelete, DeleteMode } from "./delete";
+export type { 
+    Delete, 
+    ReturnedDelete, 
+    DeleteOptions, 
+    ReturnableDeleteOptions, 
+    DeleteMode,
+    DissociateAction,
+    NullableDissociateAction,
+    DeletePath,
+    DeletionResult,
+    DeletionResultWithData,
+    DissociationResult
+} from "./delete";
 export type { 
     RootQuery, 
     AtomRootQuery,
