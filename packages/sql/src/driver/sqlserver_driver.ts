@@ -293,6 +293,14 @@ export class SqlServerNodeRender extends AbstractNodeRender {
         sqlClient: SqlClientImplementor,
         ctx: NodeRenderContext
     ): void {
+        
+        const itr = rows[Symbol.iterator]();
+        itr.next(); 
+        if (itr.next().done) {
+            super.renderSourceRows(rows, props, sqlClient, ctx);
+            return;
+        }
+
         const span = props.length;
         const items = [];
         for (const row of rows) {

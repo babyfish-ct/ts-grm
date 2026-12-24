@@ -302,6 +302,13 @@ export class PostgresNodeRender extends AbstractNodeRender {
         sqlClient: SqlClientImplementor,
         ctx: NodeRenderContext
     ): void {
+        
+        const itr = rows[Symbol.iterator]();
+        itr.next(); 
+        if (itr.next().done) {
+            return super.renderSourceRows(rows, props, sqlClient, ctx);
+        }
+
         const strategy = sqlClient.strategy;
         ctx.text("\nselect");
         using _ = ctx.withComposite(new Scope("COMMA"));

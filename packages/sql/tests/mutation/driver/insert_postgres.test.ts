@@ -11,6 +11,38 @@ describe.runIf(isExternalDbTestEnabled)("InsertPostgresTest", () => {
 
     const sqlClient = usePostgresClientWithData(sqlRecord);
 
+    it("insertOnlyOneEntity", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createInsert(BOOK, "__discriminator", "name", "edition", "price", "storeId")
+                .row("PaperBook", "Cockroach DB Guide", 1, 67.9, "2")
+                .returning("id")
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                insert into BOOK(
+                    TYPE,
+                    NAME,
+                    EDITION,
+                    PRICE,
+                    STORE_ID
+                )
+                values
+                    ($1, $2, $3, $4, $5)
+                returning 
+                    ID
+            `,
+            args: ['PaperBook', 'Cockroach DB Guide', 1, 67.9, '2'],
+            purpose: "insert"
+        });
+        expect(result).toEqual({ 
+            affectedRowCount: 1, 
+            rows: [ 101 ] 
+        });
+    });
+
     it("insertEntity", async() => {
         const result = await sqlClient.execute(async () => {
             setRollbackOnly(sqlClient);
