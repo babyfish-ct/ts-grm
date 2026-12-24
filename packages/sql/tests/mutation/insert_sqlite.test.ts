@@ -11,6 +11,22 @@ describe("InsertSqliteTest", () => {
 
     const sqlClient = useSqliteClientWithData(sqlRecord);
 
+    it("insertEmtptyData", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createInsert(BOOK, "__discriminator", "name", "edition", "price", "storeId")
+                .rows()
+                .returning ("id")
+                .execute();
+        });
+        sqlRecord.assert();
+        expect(result).toEqual({ 
+            affectedRowCount: 0, 
+            rows: [] 
+        });
+    });
+
     it("insertEntity", async() => {
         const result = await sqlClient.execute(async () => {
             setRollbackOnly(sqlClient);
@@ -514,7 +530,6 @@ describe("InsertSqliteTest", () => {
                 .returning("sourceId", "targetId")
                 .execute();
         });
-        sqlRecord.log();
         sqlRecord.assert({
             sql: `
                 with 
@@ -622,7 +637,6 @@ describe("InsertSqliteTest", () => {
                 .returning("sourceId", "targetId")
                 .execute();
         });
-        sqlRecord.log();
         sqlRecord.assert({
             sql: `
                 with 

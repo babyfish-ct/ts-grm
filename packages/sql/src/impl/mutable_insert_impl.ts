@@ -61,11 +61,6 @@ export class MutableInsertImpl<
     rows(
         ...rows: ReadonlyArray<__MutatedLiterals<TModel, TKeys>>
     ): OnConflictInsert<TModel, TKeys> {
-        if (rows.length === 0) {
-            throw new err.ArgumentError(
-                `The "rows.length" cannot be 0`
-            );
-        }
         const sourceRows = rows.map(row => new SourceRowImpl(row));
         return new OnConflictInsertImpl<TModel, TKeys>(
             this._sqlClient,

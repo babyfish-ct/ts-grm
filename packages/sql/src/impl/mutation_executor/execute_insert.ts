@@ -22,13 +22,21 @@ import { MergeImpl, ReturnedMergeImpl } from "../merge_impl";
 import { usingExplicitPurpose } from "../query_executor/util";
 import { BaseModelImpl } from "../abstract_base_query_impl";
 
-export function executeInsert(
+export async function executeInsert(
     sqlClient: SqlClientImplementor,
     insert: spi.InsertContract,
     options: {
         readonly nullAsUndefined: boolean;
     }
 ): Promise<MutationResult> {
+    if (!(insert.source instanceof BaseModelImpl)) {
+        const itr = (insert.source as Iterable<any>)[Symbol.iterator]();
+        if (itr.next().done) {
+            return insert.returnedProps != null
+                ? { affectedRowCount: 0, rows: [] }
+                : { affectedRowCount: 0 };
+        }
+    }
     if (insert.conflict?.replacedByMerge === true) {
         const merge = insertToMerge(sqlClient, insert);
         return usingExplicitPurpose(
@@ -38,7 +46,7 @@ export function executeInsert(
     }
     const [sql, args] = buildInsertStatement(sqlClient, insert);
     const transactionManager = sqlClient.driver.transactionManager;
-    return transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
+    return await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
         if (insert.returnedProps != null) {
             const rows = await sqlClient.executor.executeQuery(sql, args, { kind: "INSERT"});
             return {

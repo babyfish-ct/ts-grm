@@ -18,17 +18,26 @@ import { DEFAULT_TRANSACTION_OPTIONS, MutationResult, processMutationRows } from
 import { Composite } from "@/sql/fragment";
 import { SqlBuilder } from "@/sql/sql_builder";
 import { getExplicitPurpose } from "../query_executor/util";
+import { BaseModelImpl } from "../abstract_base_query_impl";
 
-export function executeMerge(
+export async function executeMerge(
     sqlClient: SqlClientImplementor,
     merge: spi.MergeContract,
     options: {
         readonly nullAsUndefined: boolean
     }
 ): Promise<MutationResult> {
+    if (!(merge.source instanceof BaseModelImpl)) {
+        const itr = (merge.source as Iterable<any>)[Symbol.iterator]();
+        if (itr.next().done) {
+            return merge.returnedProps != null
+                ? { affectedRowCount: 0, rows: [] }
+                : { affectedRowCount: 0 };
+        }
+    }
     const [sql, args] = buildMergeStatement(sqlClient, merge);
     const transactionManager = sqlClient.driver.transactionManager;
-    return transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
+    return await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
         if (merge.returnedProps != null) {
             const rows = await sqlClient.executor.executeQuery(
                 sql, 

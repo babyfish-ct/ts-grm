@@ -32,7 +32,6 @@ import {
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { executeMerge } from "./mutation_executor/execute_merge";
 import { importedPropsOf } from "./utils";
-import { readonly } from "zod";
 
 export class MergeImpl<
     TModel extends AnyModel | AnyAssociationModel

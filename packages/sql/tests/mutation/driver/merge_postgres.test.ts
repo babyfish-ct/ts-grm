@@ -11,6 +11,38 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
 
     const sqlClient = usePostgresClientWithData(sqlRecord);
 
+    it("mergeEmtptyData", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return sqlClient
+                .createMerge(BOOK)
+                .using("__discriminator", "name", "edition", "price", "storeId")
+                .rows()
+                .on(ctx =>
+                    dsl.tuple(ctx.old.name, ctx.old.edition).eq(
+                        dsl.tuple(ctx.new.name, ctx.new.edition)
+                    )
+                )
+                .matched(ctx => ctx
+                    .update("price", ctx.old.price.plus(ctx.new.price))
+                )
+                .unmatched(ctx => ctx
+                    .insert("__discriminator", ctx.new.__discriminator)
+                    .insert("name", ctx.new.name)
+                    .insert("edition", ctx.new.edition)
+                    .insert("price", ctx.new.price)
+                    .insert("storeId", ctx.new.storeId)
+                )
+                .returning("id", INSERTED_FLAG)
+                .execute();
+        });
+        sqlRecord.assert();
+        expect(result).toEqual({ 
+            affectedRowCount: 0, 
+            rows: [] 
+        });
+    });
+
     it("mergeEntity", async () => {
         const result = await sqlClient.execute(async () => {
             setRollbackOnly(sqlClient);

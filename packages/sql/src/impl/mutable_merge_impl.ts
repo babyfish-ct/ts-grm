@@ -157,9 +157,6 @@ class MutableMergeByValuesImpl<
             __MutatedLiterals<TModel, TKeys>
         >
     ): MutableMergeMatcher<TModel, PartialTable<TModel, TKeys[number]>> {
-        if (rows.length === 0) {
-            throw new err.ArgumentError(`The "rows.length" cannot be null`);
-        }
         const sourceRows = rows.map(row => new SourceRowImpl(row));
         const sourceTable = toTable(this._model).__lock(MERGED_SOURCE, this._keys) as any as PartialTable<TModel, TKeys[number]>;
         return new MutableMergeMatcherImpl(this._sqlClient, this._model, sourceRows, this._valueProps, sourceTable);
