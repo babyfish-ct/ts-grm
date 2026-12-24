@@ -72,8 +72,6 @@ export type { MutableUpdate, Update, ReturnedUpdate } from "./update";
 export type { 
     Delete, 
     ReturnedDelete, 
-    DeleteOptions, 
-    ReturnableDeleteOptions, 
     DeleteMode,
     DissociateAction,
     NullableDissociateAction,

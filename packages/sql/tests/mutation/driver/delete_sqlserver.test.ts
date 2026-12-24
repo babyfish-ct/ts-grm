@@ -227,9 +227,8 @@ describe.runIf(isExternalDbTestEnabled)("DeleteSqlServerTest", () => {
             setRollbackOnly(sqlClient);
             return await sqlClient
                 .createDelete(ORDER, order => order.id().x.eq(1))
-                .execute({
-                    dissociateAction: "DELETE"
-                });
+                .dissociate(true)
+                .execute();
         });
         sqlRecord.assert(
             {

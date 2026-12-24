@@ -15,7 +15,7 @@
 import { AbstractExpr } from "./expr";
 import { AbstractTable } from "../abstract_table";
 import { AbstractPred } from "./pred";
-import { AnyAssociationModel, BaseModel, INSERTED_FLAG } from "@/dsl";
+import { AnyAssociationModel, BaseModel, DeleteMode, DissociateAction, INSERTED_FLAG } from "@/dsl";
 import { EntityProp } from "../entity_prop";
 import { AssociationEntity, AssociationProp } from "../association_entity";
 import { AnyModel, spi } from "@/index";
@@ -86,16 +86,7 @@ export interface UpdateContract {
 
     readonly wherePred: AbstractPred | undefined;
 
-    readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp> | undefined;
-}
-
-export interface DeleteContract {
-
-    readonly model: AnyModel | AnyAssociationModel;
-
-    readonly tables: ReadonlyArray<AbstractTable>;
-
-    readonly wherePred: AbstractPred | undefined;
+    readonly isFilterIgnored: boolean;
 
     readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp> | undefined;
 }
@@ -106,3 +97,22 @@ export interface Binding {
 
     readonly valueExpr: AbstractExpr<any>;
 }
+
+export interface DeleteContract {
+
+    readonly model: AnyModel | AnyAssociationModel;
+
+    readonly tables: ReadonlyArray<AbstractTable>;
+
+    readonly wherePred: AbstractPred | undefined;
+
+    readonly options: DeleteOptions;
+
+    readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp> | undefined;
+}
+
+export interface DeleteOptions {
+    readonly mode: DeleteMode;
+    readonly action: DissociateAction;
+    readonly isFilterIgnored: boolean;
+};

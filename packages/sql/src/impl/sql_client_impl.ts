@@ -324,7 +324,8 @@ export class SqlClientImpl implements SqlClientImplementor {
             args[0] as AnyModel | AnyAssociationModel,
             tables,
             mutableUpdate.bindings,
-            mutableUpdate.wherePred as spi.AbstractPred | undefined
+            mutableUpdate.wherePred as spi.AbstractPred | undefined,
+            false
         );
     }
 
@@ -385,7 +386,8 @@ export class SqlClientImpl implements SqlClientImplementor {
             this,
             args[0] as AnyModel | AnyAssociationModel,
             tables,
-            predicate as any as spi.AbstractPred | undefined
+            predicate as any as spi.AbstractPred | undefined,
+            { mode: "AUTO", action: false, isFilterIgnored: false }
         );
     }
 

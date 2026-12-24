@@ -12,7 +12,7 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { AnyModel, DeletePath, dsl, EntityManager, Predicate, spi } from "@ts-grm/core";
+import { AnyModel, DeletePath, DissociateAction, dsl, EntityManager, Predicate, spi } from "@ts-grm/core";
 import { MutableSubQueryImpl } from "../mutable_sub_query_impl";
 import { AtomNumSubQueryImpl } from "../atom_sub_query_impl";
 import { KeySource } from "./key_source";
@@ -40,7 +40,9 @@ async function createChildNodes(
     }
     if (parent.entity instanceof spi.Entity) {
         await createDerivedNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth, ctx);
-        await createDissocateNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth, ctx);
+        if (ctx.dissociateAction) {
+            await createDissocateNodes(parent, parent.entity, entityManager, maxDissociateSubQueryDepth, ctx);
+        }
         await createSuperNodes(parent, parent.entity, ctx);
     }
 }
@@ -252,6 +254,7 @@ export class DeleteNode {
 }
 
 export interface DeleteContext {
+    readonly dissociateAction: DissociateAction;
     readonly direction: InheritanceDirection;
     readonly restartedDeleteNode?: DeleteNode | undefined;
     readonly keySource?: KeySource | undefined;

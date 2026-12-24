@@ -13,7 +13,7 @@
  */
 
 import { SqlClientImplementor } from "@/sql_client";
-import { DeleteMode, DeletePath, DissociateAction, dsl, err, NullableDissociateAction, spi } from "@ts-grm/core";
+import { dsl, err, spi } from "@ts-grm/core";
 import { DEFAULT_TRANSACTION_OPTIONS, DeletionResult, DissociationResult, MutationResult, processMutationRows } from "./utils";
 import { Composite } from "@/sql/fragment";
 import { SqlBuilder } from "@/sql/sql_builder";
@@ -29,14 +29,14 @@ import { createKeySource, KeyReader, KeySource } from "./key_source";
 export async function executeDelete(
     sqlClient: SqlClientImplementor,
     del: spi.DeleteContract,
-    options: DeleteOptions,
+    options: { readonly nullAsUndefined: boolean },
     ctx: DeleteContext
 ): Promise<DeletionResult> {
     const entity = entityOf(del.model);
     let logical = false;
-    if (options.mode === "AUTO" && entity instanceof spi.Entity) {
+    if (del.options.mode === "AUTO" && entity instanceof spi.Entity) {
         logical = entity.deletedProps.length !== 0;
-    } else if (options.mode === "LOGICAL") {
+    } else if (del.options.mode === "LOGICAL") {
         if (!(entity instanceof spi.Entity) || entity.deletedProps.length === 0) {
             throw new err.ArgumentError(
                 `The entity "${entity.toString()}" does not support logical delete`
@@ -47,7 +47,7 @@ export async function executeDelete(
     if (logical) {
         const update = deleteToUpdate(sqlClient, del);
         const mutationResult = await usingExplicitPurpose(
-            { kind: "DELETE", mode: options.mode }, 
+            { kind: "DELETE", mode: del.options.mode }, 
             () => executeUpdate(sqlClient, update, options)
         );
         return Object.assign(Object.create(DELETION_RESULT_PROTO), {
@@ -73,7 +73,7 @@ async function executeDeleteNode(
     sqlClient: SqlClientImplementor,
     del: spi.DeleteContract,
     deleteNode: DeleteNode,
-    options: DeleteOptions,
+    options: { readonly nullAsUndefined: boolean },
     ctx: DeleteContext
 ): Promise<DissociationResult> {
     if (deleteNode.restart) {
@@ -89,9 +89,11 @@ async function executeDeleteNode(
             del.model,
             [del.tables[0]!],
             predicate,
+            del.options,
             del.returnedProps
         );
         const newCtx: DeleteContext = {
+            dissociateAction: ctx.dissociateAction,
             restartedDeleteNode: deleteNode,
             direction: 
                 ctx.direction & (
@@ -164,6 +166,7 @@ async function replaceDel(
         del.model,
         [del.tables[0]!],
         predicate,
+        del.options,
         del.returnedProps
     );
     return [newDel, keySource];
@@ -173,7 +176,7 @@ async function executeChildNodes(
     sqlClient: SqlClientImplementor,
     parentDel: spi.DeleteContract,
     childNodes: ReadonlyArray<DeleteNode>,
-    options: DeleteOptions,
+    options: { readonly nullAsUndefined: boolean },
     ctx: DeleteContext
 ): Promise<DissociationMap> {
     const dissociatedMap: DissociationMap = {};
@@ -207,13 +210,14 @@ async function executeChildNodes(
                 childEntity.model,
                 [table],
                 predicate,
+                { mode: "PHYSICAL", action: true, isFilterIgnored: true },
                 undefined
             );
             const result = await executeDeleteNode(
                 sqlClient, 
                 childDel,
                 childNode, 
-                { ...options, mode: "PHYSICAL" },
+                options,
                 ctx
             );
             dissociatedMap[childNode.path!.toString()] = result;
@@ -227,7 +231,7 @@ async function executeChildNodes(
 async function executeDeleteStatement(
     sqlClient: SqlClientImplementor,
     del: spi.DeleteContract,
-    options: DeleteOptions
+    options: { readonly nullAsUndefined: boolean }
 ): Promise<MutationResult> {
     if (del.wherePred === spi.ConstantPred.FALSE) {
         return del.returnedProps == null
@@ -238,7 +242,7 @@ async function executeDeleteStatement(
     const transactionManager = sqlClient.driver.transactionManager;
     const purpose: DeletePurpose = {
         kind: "DELETE",
-        mode: options.mode
+        mode: del.options.mode
     }
     if (del.returnedProps == null) {
         const affectedRowCount = await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
@@ -258,13 +262,6 @@ async function executeDeleteStatement(
             sqlClient.driver.returningStrategy.getter
         )
     };
-}
-
-export interface DeleteOptions {
-    readonly mode: DeleteMode;
-    readonly dissociateAction: DissociateAction;
-    readonly nullableDissociateAction?: NullableDissociateAction;
-    readonly nullAsUndefined: boolean;
 }
 
 function buildDeleteStatement(
@@ -296,7 +293,8 @@ function deleteToUpdate(
             del.model,
             del.tables,
             bindings,
-            del.wherePred
+            del.wherePred,
+            del.options.isFilterIgnored
         )
     }
     return new ReturnedUpdateImpl(
@@ -305,6 +303,7 @@ function deleteToUpdate(
         del.tables,
         bindings,
         del.wherePred,
+        del.options.isFilterIgnored,
         del.returnedProps
     );
 }
@@ -390,14 +389,4 @@ function flatIneritanceTree(map: DissociationMap): DissociationMap {
     }
 
     return result;
-}
-
-function createEmptyDissociationResult(
-    path: DeletePath
-): DissociationResult {
-    return Object.assign(Object.create(DELETION_RESULT_PROTO), {
-        affectedRowCount: 0,
-        path,
-        dissociatedMap: {}
-    });
 }

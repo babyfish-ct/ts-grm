@@ -59,6 +59,14 @@ export class AtomTupleSubQueryImpl extends AbstractTupleSubQueryImpl implements 
         );
     }
 
+    ignoreFilters(): AtomTupleSubQueryImpl {
+        return new AtomTupleSubQueryImpl(
+            this.mutableQuery,
+            this._projection,
+            { ...this.options, isFilterIgnored: true }
+        );
+    }
+
     get kind(): "ATOM" {
         return "ATOM";
     }
@@ -133,6 +141,14 @@ export class AtomExprSubQueryImpl extends AbstractExprSubQueryImpl implements sp
         );
     }
 
+    ignoreFilters(): AtomExprSubQueryImpl {
+        return new AtomExprSubQueryImpl(
+            this.mutableQuery,
+            this._projection,
+            { ...this.options, isFilterIgnored: true }
+        );
+    }
+
     get kind(): "ATOM" {
         return "ATOM";
     }
@@ -204,6 +220,14 @@ export class AtomNumSubQueryImpl extends AbstractNumSubQueryImpl implements spi.
             this.mutableQuery,
             this._projection,
             { ...this.options, offset }
+        );
+    }
+
+    ignoreFilters(): AtomNumSubQueryImpl {
+        return new AtomNumSubQueryImpl(
+            this.mutableQuery,
+            this._projection,
+            { ...this.options, isFilterIgnored: true }
         );
     }
 
@@ -285,6 +309,14 @@ export class AtomStrSubQueryImpl extends AbstractStrSubQueryImpl implements spi.
             this.mutableQuery,
             this._projection,
             { ...this.options, offset }
+        );
+    }
+
+    ignoreFilters(): AtomStrSubQueryImpl {
+        return new AtomStrSubQueryImpl(
+            this.mutableQuery,
+            this._projection,
+            { ...this.options, isFilterIgnored: true }
         );
     }
 
@@ -371,6 +403,14 @@ export class AtomDtSubQueryImpl extends AbstractDtSubQueryImpl implements spi.At
             this.mutableQuery,
             this._projection,
             { ...this.options, offset }
+        );
+    }
+
+    ignoreFilters(): AtomDtSubQueryImpl {
+        return new AtomDtSubQueryImpl(
+            this.mutableQuery,
+            this._projection,
+            { ...this.options, isFilterIgnored: true }
         );
     }
 

@@ -13,19 +13,31 @@ export interface Delete<TModel extends AnyModel | AnyAssociationModel> {
         ...keys: TReturnedKeys
     ): ReturnedDelete<TModel, TReturnedKeys>;
 
-    execute(
-        options?: DeleteOptions
-    ): Promise<DeletionResult>;
+    mode(mode: DeleteMode): Delete<TModel>;
+
+    dissociate(dissociate: boolean): Delete<TModel>;
+
+    ignoreFilters(): Delete<TModel>;
+
+    execute(): Promise<DeletionResult>;
 }
 
 export interface ReturnedDelete<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
 > {
+    mode(mode: DeleteMode): ReturnedDelete<TModel, TKeys>;
+
+    dissociate(dissociate: boolean): ReturnedDelete<TModel, TKeys>;
+
+    ignoreFilters(): ReturnedDelete<TModel, TKeys>;
+
     execute<
         TNullAsUndefined extends boolean = false
     >(
-        options?: ReturnableDeleteOptions<TNullAsUndefined>
+        options?: {
+            nullAsUndefined: TNullAsUndefined
+        }
     ): Promise<
         TKeys["length"] extends 1
             ? DeletionResultWithData<
@@ -37,53 +49,7 @@ export interface ReturnedDelete<
     >;
 }
 
-/**
- * Options for delete operations.
- */
-export interface DeleteOptions {
 
-    /**
-     * How the objects are deleted.
-     */
-    readonly mode?: DeleteMode;
-
-    /**
-     * Action applied to objects that depend on a deleted object,
-     * at every level of the dependency chain.
-     *
-     * Dependents whose association already has a database-level cascade
-     * action configured are not affected by this option.
-     */
-    readonly dissociateAction?: DissociateAction;
-
-    /**
-     * Overrides `dissociateAction` for dependent objects whose foreign key
-     * is nullable. Falls back to `dissociateAction` if unspecified.
-     *
-     * Dependents whose association already has a database-level cascade
-     * action configured are not affected by this option.
-     */
-    readonly nullableDissociateAction?: NullableDissociateAction;
-}
-
-/**
- * Options for delete operations that return data.
- *
- * @typeParam TNullAsUndefined - Whether empty values are typed and returned
- * as `undefined` instead of `null`.
- */
-export interface ReturnableDeleteOptions<
-    TNullAsUndefined extends boolean
-> extends DeleteOptions {
-
-    /**
-     * Whether to return `undefined` instead of `null` for empty values
-     * in the returned data.
-     *
-     * @default false
-     */
-    readonly nullAsUndefined?: TNullAsUndefined;
-}
 
 /**
  * - `AUTO`: Delete logically if the entity supports logical deletion,
@@ -93,13 +59,7 @@ export interface ReturnableDeleteOptions<
  */
 export type DeleteMode = "AUTO" | "PHYSICAL" | "LOGICAL";
 
-/**
- * - `NONE`: Take no action on dependent objects.
- * - `CHECK`: Fail the operation if any dependent objects exist.
- * - `DELETE`: Delete the dependent objects, then process their own
- *   dependents in the same way.
- */
-export type DissociateAction = "NONE" | "CHECK" | "DELETE";
+export type DissociateAction = boolean;
 
 /**
  * Actions available when the foreign key of the dependent object is nullable.

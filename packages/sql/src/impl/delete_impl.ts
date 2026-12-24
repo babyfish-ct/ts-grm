@@ -20,11 +20,11 @@ import {
     AnyModel, 
     AtLeastOne, 
     Delete, 
-    DeleteOptions, 
+    DeleteMode, 
     DeletionResult, 
     DeletionResultWithData, 
-    err, 
-    ReturnableDeleteOptions, 
+    DissociateAction, 
+    err,  
     ReturnedDelete, 
     spi 
 } from "@ts-grm/core";
@@ -40,7 +40,8 @@ export class DeleteImpl<
         private readonly _sqlClient: SqlClientImplementor,
         readonly model: AnyModel | AnyAssociationModel,
         readonly tables: ReadonlyArray<spi.AbstractTable>,
-        readonly wherePred: spi.AbstractPred | undefined
+        readonly wherePred: spi.AbstractPred | undefined,
+        readonly options: spi.DeleteOptions
     ) {
     }
 
@@ -48,19 +49,12 @@ export class DeleteImpl<
         return undefined;
     }
 
-    execute(
-        options?: DeleteOptions
-    ): Promise<DeletionResult> {
+    execute(): Promise<DeletionResult> {
         return executeDelete(
             this._sqlClient, 
             this, 
-            { 
-                mode: options?.mode ?? "AUTO",
-                dissociateAction: options?.dissociateAction ?? "NONE",
-                nullableDissociateAction: options?.nullableDissociateAction ?? options ?.dissociateAction ?? "NONE",
-                nullAsUndefined: false 
-            },
-            { direction: InheritanceDirection.Both }
+            { nullAsUndefined: false },
+            { dissociateAction: this.options.action, direction: InheritanceDirection.Both }
         ) as any;
     }
 
@@ -83,8 +77,39 @@ export class DeleteImpl<
             this._sqlClient,
             this.model,
             this.tables,
-            this.wherePred,           
+            this.wherePred,      
+            this.options,  
             returnedProps
+        );
+    }
+
+    mode(mode: DeleteMode): Delete<TModel> {
+        return new DeleteImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.wherePred,    
+            { ...this.options, mode}
+        );
+    }
+
+    dissociate(action: DissociateAction): Delete<TModel> {
+        return new DeleteImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.wherePred,    
+            { ...this.options, action }
+        );
+    }
+
+    ignoreFilters(): Delete<TModel> {
+        return new DeleteImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.wherePred,    
+            { ...this.options, isFilterIgnored: true }
         );
     }
 
@@ -103,6 +128,7 @@ export class ReturnedDeleteImpl<
         readonly model: AnyModel | AnyAssociationModel,
         readonly tables: ReadonlyArray<spi.AbstractTable>,
         readonly wherePred: spi.AbstractPred | undefined,
+        readonly options: spi.DeleteOptions,
         readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined
     ) {
     }
@@ -110,7 +136,9 @@ export class ReturnedDeleteImpl<
     execute<
         TNullAsUndefined extends boolean = false
     >(
-        options?: ReturnableDeleteOptions<TNullAsUndefined>
+        options?: {
+            readonly nullAsUndefined: TNullAsUndefined
+        }
     ): Promise<
         TKeys["length"] extends 1
             ? DeletionResultWithData<
@@ -123,14 +151,42 @@ export class ReturnedDeleteImpl<
         return executeDelete(
             this._sqlClient, 
             this, 
-            {
-                mode: options?.mode ?? "AUTO",
-                dissociateAction: options?.dissociateAction ?? "NONE",
-                nullableDissociateAction: options?.nullableDissociateAction ?? options ?.dissociateAction ?? "NONE", 
-                nullAsUndefined: options?.nullAsUndefined ?? false 
-            },
-            { direction: InheritanceDirection.Both }
+            { nullAsUndefined: options?.nullAsUndefined ?? false },
+            { dissociateAction: this.options.action, direction: InheritanceDirection.Both }
         ) as any;
+    }
+
+    mode(mode: DeleteMode): ReturnedDelete<TModel, TKeys> {
+        return new ReturnedDeleteImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.wherePred,
+            { ...this.options, mode },    
+            this.returnedProps
+        );
+    }
+
+    dissociate(action: DissociateAction): ReturnedDelete<TModel, TKeys> {
+        return new ReturnedDeleteImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.wherePred,
+            { ...this.options, action },
+            this.returnedProps
+        );
+    }
+
+    ignoreFilters(): ReturnedDelete<TModel, TKeys> {
+        return new ReturnedDeleteImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.wherePred,
+            { ...this.options, isFilterIgnored: true },  
+            this.returnedProps
+        );
     }
 
     accept(visitor: spi.Visitor) {
@@ -143,6 +199,7 @@ export function createDeleteContract(
     model: AnyModel | AnyAssociationModel,
     tables: ReadonlyArray<spi.AbstractTable>,
     wherePred: spi.AbstractPred | undefined,
+    options: spi.DeleteOptions,
     returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined
 ): spi.DeleteContract {
     if (returnedProps == null) {
@@ -150,7 +207,8 @@ export function createDeleteContract(
             sqlClient,
             model,
             tables,
-            wherePred
+            wherePred,
+            options
         );
     }
     return new ReturnedDeleteImpl(
@@ -158,6 +216,7 @@ export function createDeleteContract(
         model,
         tables,
         wherePred,
+        options,
         returnedProps
     );
 }

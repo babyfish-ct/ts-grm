@@ -77,7 +77,9 @@ describe("DeleteSqliteTest", () => {
                 set
                     DELETED_AT = ?
                 where 
-                    lower("COMMENT".NAME) like ?
+                        lower("COMMENT".NAME) like ?
+                    and
+                        "COMMENT".DELETED_AT is null
                 returning 
                     ID,
                     NAME
@@ -94,9 +96,7 @@ describe("DeleteSqliteTest", () => {
 
     it("deleteLogicallyFailed", async () => {
         await expect(async () => {
-            await sqlClient.createDelete(BOOK, _ => undefined).execute({
-                mode: "LOGICAL"
-            });
+            await sqlClient.createDelete(BOOK, _ => undefined).mode("LOGICAL").execute();
         }).rejects.toThrow(
             new err.ArgumentError("The entity \"Book\" does not support logical delete")
         );
@@ -108,9 +108,8 @@ describe("DeleteSqliteTest", () => {
             return await sqlClient
                 .createDelete(AUTHOR, c => c.name().firstName.eq("Alex"))
                 .returning("id", "name.firstName", "name.lastName", "gender")
-                .execute({
-                    dissociateAction: "DELETE"
-                });
+                .dissociate(true)
+                .execute();
         });
         sqlRecord.assert(
             {
@@ -171,10 +170,9 @@ describe("DeleteSqliteTest", () => {
             return await sqlClient
                 .createDelete(COMMENT, c => c.name.eq("Delayed"))
                 .returning("id", "name")
-                .execute({
-                    mode: "PHYSICAL",
-                    dissociateAction: "DELETE"
-                });
+                .mode("PHYSICAL")
+                .dissociate(true)
+                .execute();
         });
         sqlRecord.assert(
             {
@@ -204,7 +202,9 @@ describe("DeleteSqliteTest", () => {
                     from 
                         "COMMENT" 
                     where 
-                        "COMMENT".NAME = ?
+                            "COMMENT".NAME = ?
+                        and
+                            "COMMENT".DELETED_AT is null
                     returning 
                         ID,
                         NAME
@@ -232,9 +232,8 @@ describe("DeleteSqliteTest", () => {
             return await sqlClient
                 .createDelete(BOOK, book => book.edition.eq(1))
                 .returning("id", "name")
-                .execute({
-                    dissociateAction: "DELETE"
-                });
+                .dissociate(true)
+                .execute();
         });
         sqlRecord.assert(
             {
@@ -367,9 +366,8 @@ describe("DeleteSqliteTest", () => {
             return await sqlClient
                 .createDelete(PDF_ELECTRONIC_BOOK, book => book.pdfVersion.eq("2.0"))
                 .returning("id", "pdfVersion")
-                .execute({
-                    dissociateAction: "DELETE"
-                });
+                .dissociate(true)
+                .execute();
         });
         sqlRecord.assert(
             {
@@ -461,6 +459,7 @@ describe("DeleteSqliteTest", () => {
                     return author.name().firstName.eq("Alex");
                 })
                 .returning("id", "gender")
+                .dissociate(true)
                 .execute();
         });
         sqlRecord.assert(
@@ -525,9 +524,8 @@ describe("DeleteSqliteTest", () => {
             return await sqlClient
                 .createDelete(TREE_NODE, treeNode => treeNode.parentNodeId.isNull())
                 .returning("id", "name")
-                .execute({
-                    dissociateAction: "DELETE"
-                });
+                .dissociate(true)
+                .execute();
         });
         sqlRecord.assert(
             {
@@ -1038,6 +1036,7 @@ describe("DeleteSqliteTest", () => {
             return await sqlClient
                 .createDelete(ORDER, order => order.id().x.eq(1))
                 .returning("id.x", "id.y.a", "id.y.b", "name")
+                .dissociate(true)
                 .execute();
         });
         sqlRecord.assert(

@@ -235,8 +235,6 @@ export type  {
     ReturnedUpdate,
     Delete, 
     ReturnedDelete, 
-    DeleteOptions, 
-    ReturnableDeleteOptions, 
     DeleteMode,
     DissociateAction,
     NullableDissociateAction,

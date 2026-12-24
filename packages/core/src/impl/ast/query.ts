@@ -90,13 +90,15 @@ export interface AtomQueryOptions {
     readonly distinct: boolean;
     readonly limit: number;
     readonly offset: number;
+    readonly isFilterIgnored: boolean;
 };
 
 export const defaultAtomQueryOptions: AtomQueryOptions = {
     countMode: false,
     distinct: false,
     limit: -1,
-    offset: 0
+    offset: 0,
+    isFilterIgnored: false
 };
 
 export interface BaseQueryContract {

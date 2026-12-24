@@ -12,7 +12,7 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { AnyModel, dsl, EntityTable, err, ExpressionOrder, Predicate, RootQuerySelection, ScalarProvider, spi } from "@ts-grm/core";
+import { err, ExpressionOrder, RootQuerySelection, ScalarProvider, spi } from "@ts-grm/core";
 import { TableAlias, Column, Composite, Statement, Scope, ShadowExpr, Source, Value, valueOf, RootColumnSuffix, RootOrderByClause, RootProjectionCaluse } from "./fragment";
 import { Stack } from "./stack";
 import { Precedence } from "./precedence";
@@ -27,6 +27,7 @@ import { createRenderTools } from "./render_tools";
 import { INSERTED_FLAG } from "@ts-grm/core";
 import { FAKE_UPDATE_COMMENT, fakeUpdatedProp } from "@/impl/mutation_executor/utils";
 import { insertedSourceBaseQuery, usingInsertedSourceBaseQuery } from "@/impl/inserted_source";
+import { withFilters } from "@/impl/filter";
 
 export class FragmentGenGenVisitor extends spi.AbstractVisitor {
 
@@ -125,26 +126,9 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             using _ = this._compositeStack.with(new Source(tables, recursive));
         }
 
-        let wherePred = query.wherePred;
-        for (const table of query.tables) {
-            const entity = table.__entity;
-            if (entity != null) {
-                const filters = this.sqlClient.getFilters(entity);
-                if (filters.length !== 0) {
-                    for (const filter of filters) {
-                        const pred = filter(table as any as EntityTable<AnyModel>);
-                        if (pred != null) {
-                            wherePred = dsl.and(wherePred as Predicate | undefined, pred) as 
-                                spi.AbstractPred;
-                        }
-                    }
-                }
-                wherePred = dsl.and(
-                    wherePred as Predicate | undefined, 
-                    (table as spi.AbstractEntityTable).__typePredicate
-                ) as spi.AbstractPred;
-            }
-        }
+        let wherePred = query.options.isFilterIgnored 
+            ? query.wherePred
+            : withFilters(this.sqlClient, query.tables, query.wherePred);
         if (wherePred != null) {
             this._compositeStack.current.add("\nwhere ");
             using _ = this._compositeStack.with(new Scope("INDENT"));
@@ -518,10 +502,13 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             using _ = this._compositeStack.with(new Scope("INDENT"));
             this._compositeStack.current.add(new Source(realTables.slice(1), undefined));
         }
-        if (update.wherePred != null) {
+        const wherePred = update.isFilterIgnored 
+            ? update.wherePred
+            : withFilters(this.sqlClient, update.tables, update.wherePred);
+        if (wherePred != null) {
             this._compositeStack.current.add("\nwhere ");
             using _ = this._compositeStack.with(new Scope("INDENT"))
-            update.wherePred.accept(this);
+            wherePred.accept(this);
         }
         if (update.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
             this._visitReturnedProps(
@@ -569,7 +556,9 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 this._compositeStack.current.add(new Source(realTables.slice(1), undefined));
             }
         }
-        const wherePred = del.wherePred;
+        const wherePred = del.isFilterIgnored
+            ? del.wherePred
+            : withFilters(this.sqlClient, del.tables, del.wherePred);
         if (wherePred != null) {
             this._compositeStack.current.add("\nwhere ");
             using _ = this._compositeStack.with(new Scope("INDENT"));

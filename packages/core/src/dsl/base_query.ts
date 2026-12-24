@@ -150,6 +150,8 @@ export interface AtomBaseQuery<TProjection> extends BaseQuery<TProjection> {
     limit(limit: number): AtomBaseQuery<TProjection>;
 
     offset(offset: number): AtomBaseQuery<TProjection>;
+
+    ignoreFilters(offset: number): AtomBaseQuery<TProjection>;
 }
 
 export type BaseQueryProjection<TSelections extends BaseQuerySelectMapArgs> = {

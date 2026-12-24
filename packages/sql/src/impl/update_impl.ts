@@ -26,7 +26,8 @@ export class UpdateImpl<
         readonly model: AnyModel | AnyAssociationModel,
         readonly tables: ReadonlyArray<spi.AbstractTable>,
         readonly bindings: ReadonlyArray<spi.Binding>,
-        readonly wherePred: spi.AbstractPred | undefined
+        readonly wherePred: spi.AbstractPred | undefined,
+        readonly isFilterIgnored: boolean
     ) {
     }
 
@@ -58,8 +59,20 @@ export class UpdateImpl<
             this.model,
             this.tables,
             this.bindings,
-            this.wherePred,           
+            this.wherePred,    
+            this.isFilterIgnored,
             returnedProps
+        );
+    }
+
+    ignoreFilters(): Update<TModel> {
+        return new UpdateImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.bindings,
+            this.wherePred,    
+            true
         );
     }
 
@@ -79,6 +92,7 @@ export class ReturnedUpdateImpl<
         readonly tables: ReadonlyArray<spi.AbstractTable>,
         readonly bindings: ReadonlyArray<spi.Binding>,
         readonly wherePred: spi.AbstractPred | undefined,
+        readonly isFilterIgnored: boolean,
         readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp> | undefined
     ) {
     }
@@ -103,6 +117,18 @@ export class ReturnedUpdateImpl<
             this, 
             { nullAsUndefined: options?.nullAsUndefined ?? false }
         ) as any;
+    }
+
+    ignoreFilters(): ReturnedUpdate<TModel, TKeys> {
+        return new ReturnedUpdateImpl(
+            this._sqlClient,
+            this.model,
+            this.tables,
+            this.bindings,
+            this.wherePred,
+            true,
+            this.returnedProps
+        );
     }
 
     accept(visitor: spi.Visitor) {

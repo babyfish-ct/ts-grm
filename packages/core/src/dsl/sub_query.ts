@@ -129,6 +129,7 @@ export type AtomExpressionSubQuery<T> = ExpressionSubQuery<T> & {
     distinct(): AtomExpressionSubQuery<T>;
     limit(limit: number): AtomExpressionSubQuery<T>;
     offset(offset: number): AtomExpressionSubQuery<T>;
+    ignoreFilters(offset: number): AtomExpressionSubQuery<T>;
 };
 
 export type TupleSubQuery<TProjection> = {
@@ -144,6 +145,7 @@ export type AtomTupleSubQuery<TProjection> = TupleSubQuery<TProjection> & {
     distinct(): AtomTupleSubQuery<TProjection>;
     limit(limit: number): AtomTupleSubQuery<TProjection>;
     offset(offset: number): AtomTupleSubQuery<TProjection>;
+    ignoreFilters(offset: number): AtomTupleSubQuery<TProjection>;
 };
 
 export type SubQueryProjection<T, TKind = "EXPRESSION" | "TUPLE"> = {

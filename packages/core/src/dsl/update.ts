@@ -24,14 +24,15 @@ export interface MutableUpdate<TModel extends AnyModel | AnyAssociationModel> {
 export interface Update<
     TModel extends AnyModel | AnyAssociationModel
 > {
-    
-    execute(): Promise<MutationResult>;
-
     returning<
         const TReturnedKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
     >(
         ...keys: TReturnedKeys
     ): ReturnedUpdate<TModel, TReturnedKeys>;
+    
+    ignoreFilters(): Update<TModel>;
+    
+    execute(): Promise<MutationResult>;
 }
 
 export interface ReturnedUpdate<
@@ -39,6 +40,8 @@ export interface ReturnedUpdate<
     TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
 > {
 
+    ignoreFilters(): ReturnedUpdate<TModel, TKeys>;
+    
     execute<
         TNullAsUndefined extends boolean = false
     >(

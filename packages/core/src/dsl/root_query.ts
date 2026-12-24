@@ -135,6 +135,8 @@ extends RootQuery<TProjection> {
     limit(limit: number): AtomRootQuery<TProjection>;
 
     offset(offset: number): AtomRootQuery<TProjection>;
+
+    ignoreFilters(offset: number): AtomRootQuery<TProjection>;
 }
 
 export type RootQuerySelectArrArgs = [

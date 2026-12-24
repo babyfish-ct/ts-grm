@@ -72,6 +72,14 @@ implements AtomRootQuery<TProjection>, spi.AtomQueryContract, ExplicitDataTypeAr
         );
     }
 
+    ignoreFilters(): AtomRootQuery<TProjection> {
+        return new AtomRootQueryImpl(
+            this.mutableQuery,
+            this._projection,
+            {...this.options, isFilterIgnored: true }
+        );
+    }
+
     async fetchList<TNullAsUndefined extends boolean = false>(
         options?: FetchOptions<TNullAsUndefined>
     ): Promise<Array<RowTypeOf<TProjection, TNullAsUndefined>>> {

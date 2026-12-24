@@ -87,7 +87,8 @@ export type {
     SourceRow, 
     Binding,
     UpdateContract, 
-    DeleteContract 
+    DeleteContract,
+    DeleteOptions 
 } from "./mutation";
 export { defaultAtomQueryOptions } from "./query";
 export type { Visitor } from "./visitor";

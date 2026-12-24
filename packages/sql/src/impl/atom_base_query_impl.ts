@@ -81,6 +81,15 @@ implements
         );
     }
 
+    ignoreFilters(): AtomBaseQuery<TProjection> {
+        return new AtomBaseQueryImpl(
+            this.mutableQuery,
+            this.recursivePred,
+            this._projection,
+            {...this.options, isFilterIgnored: true }
+        );
+    }
+
     get args(): BaseQueryMapOf<TProjection> {
         return this._projection.args;
     }

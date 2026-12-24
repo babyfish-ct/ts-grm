@@ -9,6 +9,7 @@ describe("DeleteNodeTest", () => {
     const entityManager = useSqliteClient(true).options.entityManager;
 
     const ctx: DeleteContext = {
+        dissociateAction: true,
         direction: InheritanceDirection.Both
     };
 
