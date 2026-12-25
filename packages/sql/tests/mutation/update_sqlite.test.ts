@@ -54,7 +54,7 @@ describe("UpdateSqliteTest", () => {
         });
     });
 
-    it("updateByForIssue19", async() => {
+    it("updateBySelfForIssue19", async() => {
         const sc = newSqlClient(sqlClient, { sqlLogger: { pretty: false }});
         const result = await sc.execute(async () => {
             setRollbackOnly(sc);
@@ -74,6 +74,50 @@ describe("UpdateSqliteTest", () => {
         sqlRecord.assert({
             sql: `update BOOK  set PRICE = BOOK.PRICE + ? where (BOOK.NAME, BOOK.EDITION) in((?, ?), (?, ?)) returning ID, TYPE`,
             args: [10, 'GraphQL in Action', 2, 'GraphQL in Action', 3],
+            purpose: "update"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [11, "PdfElectronicBook"],
+                [12, "PdfElectronicBook"]
+            ]
+        });
+    });
+
+    it("updateBySelfForIssue20", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createUpdate(BOOK, (u, book) => {
+                    u.set("storeId", 1)
+                    u.set("price", book.price.plus(10));
+                    u.where(
+                        dsl.tuple(book.name, book.edition).in(
+                            ["GraphQL in Action", 2],
+                            ["GraphQL in Action", 3]
+                        )
+                    );
+                })
+                .returning("id", "__discriminator")
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                update BOOK 
+                set 
+                    STORE_ID = ?,
+                    PRICE = BOOK.PRICE + ?
+                where 
+                    (BOOK.NAME, BOOK.EDITION) in(
+                        (?, ?),
+                        (?, ?)
+                    )
+                returning 
+                    ID,
+                    TYPE
+            `,
+            args: [1, 10, 'GraphQL in Action', 2, 'GraphQL in Action', 3],
             purpose: "update"
         });
         expect(result).toEqual({

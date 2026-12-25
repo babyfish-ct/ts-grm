@@ -465,7 +465,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         {
             this._compositeStack.current.add("\nset ");
-            using _ = this._compositeStack.with(new Scope("INDENT"));
+            using _ = this._compositeStack.with(new Scope("COMMA"));
             for (const binding of update.bindings) {
                 this._compositeStack.current.separator();
                 if (updateStrategy.multipleTableMode === "JOIN") {
