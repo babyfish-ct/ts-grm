@@ -1,8 +1,8 @@
-import { BOOK, BOOK_STORE, COURSE, TREE_NODE } from "../model/model";
+import { AUTHOR, BOOK, BOOK_STORE, COURSE, TREE_NODE } from "../model/model";
 import { describe, expect, it } from "vitest";
 import { __AllModelMembers, __EmbeddedPropContract, dsl, dto } from "@ts-grm/core";
 import { newSqlRecord } from "../utils";
-import { SIMPLE_BOOK_VIEW, SIMPLE_STORE_VIEW } from "./utils";
+import { SIMPLE_AUTHOR_VIEW, SIMPLE_BOOK_VIEW, SIMPLE_STORE_VIEW } from "./utils";
 import { useSqliteClientWithData } from "../data_utils";
 
 describe("QuerySqlTest", () => {
@@ -58,6 +58,53 @@ describe("QuerySqlTest", () => {
         });
         expect(rows).toEqual([
             {"id":3, "name":"Learning GraphQL", "edition":3}
+        ]);
+    });
+
+    it("havingForIssue23", async () => {
+        const rows = await sqlClient
+            .createQuery(BOOK, (q, book) => {
+                const middle = book.join(
+                    dsl.associationModel(BOOK, "authors"),
+                    ctx => ctx.source.id.eq(ctx.target.sourceId)
+                ).$acceptMulti();
+                q.groupBy(book.name, book.edition);
+                q.having(dsl.count(middle.targetId).gt(1));
+                q.orderBy(book.id);
+                return q.select(
+                    book.name,
+                    book.edition,
+                    dsl.count(middle.targetId)
+                );
+            })
+            .fetchList();
+        sqlRecord.assert({
+            sql: `
+                select 
+                    tb_1_.NAME,
+                    tb_1_.EDITION,
+                    count(tb_2_.author_id)
+                from BOOK tb_1_
+                inner join book_author_mapping tb_2_ on 
+                    tb_1_.ID = tb_2_.book_id
+                group by 
+                    tb_1_.NAME,
+                    tb_1_.EDITION
+                having 
+                    count(tb_2_.author_id) > ?
+                order by 
+                    tb_1_.ID asc
+            `,
+            args: [1],
+            purpose: "query"
+        });
+        expect(rows).toEqual([
+            [ 'Learning GraphQL', 1, 2 ],
+            [ 'Learning GraphQL', 2, 2 ],
+            [ 'Learning GraphQL', 3, 2 ],
+            [ 'YugabyteDB: The Definitive Guide', 1, 3 ],
+            [ 'YugabyteDB: The Definitive Guide', 2, 3 ],
+            [ 'YugabyteDB: The Definitive Guide', 3, 3 ]
         ]);
     });
 

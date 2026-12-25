@@ -150,6 +150,13 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             }
         }
 
+        const havingPred = query.havingPred;
+        if (havingPred != null) {
+            this._compositeStack.current.add("\nhaving ");
+            using _ = this._compositeStack.with(new Scope("INDENT"));
+            havingPred.accept(this);
+        }
+
         const orders = query.orders;
         if (orders.length !== 0 && !query.options.countMode) {
             using _ = this._compositeStack.with(
@@ -168,13 +175,6 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                     current.add(`nulls ${order.nullsType.toLowerCase()}`);
                 }
             }
-        }
-
-        const havingPred = query.havingPred;
-        if (havingPred != null) {
-            this._compositeStack.current.add("\nhaving ");
-            using _ = this._compositeStack.with(new Scope("INDENT"));
-            havingPred.accept(this);
         }
     }
 
