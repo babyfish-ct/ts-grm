@@ -239,7 +239,7 @@ describe("InsertSqliteTest", () => {
                     author_id
                 )
                 select 
-                    tb_1_.STUDENT_ID,
+                    tb_1_.THE_STUDENT_ID,
                     tb_1_.THE_COURSE_ID
                 from LEARNING_LINK tb_1_
                 where 
@@ -486,7 +486,7 @@ describe("InsertSqliteTest", () => {
                     author_id
                 )
                 select 
-                    tb_1_.STUDENT_ID,
+                    tb_1_.THE_STUDENT_ID,
                     tb_1_.THE_COURSE_ID
                 from LEARNING_LINK tb_1_
                 where 1 = 1
@@ -535,7 +535,7 @@ describe("InsertSqliteTest", () => {
                 with 
                     inserted_source__(c1, c2) as (
                         select 
-                            tb_1_.STUDENT_ID,
+                            tb_1_.THE_STUDENT_ID,
                             tb_1_.THE_COURSE_ID
                         from LEARNING_LINK tb_1_
                         where 1 = 1
@@ -593,7 +593,7 @@ describe("InsertSqliteTest", () => {
                     author_id
                 )
                 select 
-                    tb_1_.STUDENT_ID,
+                    tb_1_.THE_STUDENT_ID,
                     tb_1_.THE_COURSE_ID
                 from LEARNING_LINK tb_1_
                 where 1 = 1
@@ -642,7 +642,7 @@ describe("InsertSqliteTest", () => {
                 with 
                     inserted_source__(c1, c2) as (
                         select 
-                            tb_1_.STUDENT_ID,
+                            tb_1_.THE_STUDENT_ID,
                             tb_1_.THE_COURSE_ID
                         from LEARNING_LINK tb_1_
                         where 1 = 1

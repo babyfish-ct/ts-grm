@@ -26,7 +26,7 @@ describe("JoinEntitySqlTest", () => {
                     tb_1_.NAME
                 from STUDENT tb_1_
                 inner join LEARNING_LINK tb_2_ on 
-                    tb_1_.ID = tb_2_.STUDENT_ID
+                    tb_1_.ID = tb_2_.THE_STUDENT_ID
                 inner join COURSE tb_3_ on 
                     tb_2_.THE_COURSE_ID = tb_3_.ID
                 where 
@@ -59,7 +59,7 @@ describe("JoinEntitySqlTest", () => {
                 inner join LEARNING_LINK tb_2_ on 
                     tb_1_.ID = tb_2_.THE_COURSE_ID
                 inner join STUDENT tb_3_ on 
-                    tb_2_.STUDENT_ID = tb_3_.ID
+                    tb_2_.THE_STUDENT_ID = tb_3_.ID
                 where 
                     tb_3_.NAME = ?
             `,
@@ -88,7 +88,7 @@ describe("JoinEntitySqlTest", () => {
                     tb_1_.NAME
                 from STUDENT tb_1_
                 inner join LEARNING_LINK tb_2_ on 
-                    tb_1_.ID = tb_2_.STUDENT_ID
+                    tb_1_.ID = tb_2_.THE_STUDENT_ID
                 where 
                     tb_2_.THE_COURSE_ID = ?
             `,
@@ -119,7 +119,7 @@ describe("JoinEntitySqlTest", () => {
                 inner join LEARNING_LINK tb_2_ on 
                     tb_1_.ID = tb_2_.THE_COURSE_ID
                 where 
-                    tb_2_.STUDENT_ID = ?
+                    tb_2_.THE_STUDENT_ID = ?
             `,
             args: [3],
             purpose: "query"
@@ -147,7 +147,7 @@ describe("JoinEntitySqlTest", () => {
                     tb_1_.NAME
                 from STUDENT tb_1_
                 inner join LEARNING_LINK tb_2_ on 
-                    tb_1_.ID = tb_2_.STUDENT_ID
+                    tb_1_.ID = tb_2_.THE_STUDENT_ID
                 inner join COURSE tb_3_ on 
                     tb_2_.THE_COURSE_ID = tb_3_.ID
                 where 
@@ -184,7 +184,7 @@ describe("JoinEntitySqlTest", () => {
                         inner join LEARNING_LINK tb_3_ on 
                             tb_2_.ID = tb_3_.THE_COURSE_ID
                         where 
-                                tb_3_.STUDENT_ID = tb_1_.ID
+                                tb_3_.THE_STUDENT_ID = tb_1_.ID
                             and
                                 tb_2_.NAME not like ?
                     )
@@ -219,7 +219,7 @@ describe("JoinEntitySqlTest", () => {
                             1
                         from STUDENT tb_2_
                         inner join LEARNING_LINK tb_3_ on 
-                            tb_2_.ID = tb_3_.STUDENT_ID
+                            tb_2_.ID = tb_3_.THE_STUDENT_ID
                         where 
                                 tb_3_.THE_COURSE_ID = tb_1_.ID
                             and

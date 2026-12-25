@@ -543,14 +543,14 @@ describe("TsFormulaTest", () => {
             {
                 sql: `
                     select 
-                        tb_1_.STUDENT_ID,
+                        tb_1_.THE_STUDENT_ID,
                         tb_1_.THE_COURSE_ID,
                         tb_2_.NAME
                     from LEARNING_LINK tb_1_
                     inner join COURSE tb_2_ on 
                         tb_1_.THE_COURSE_ID = tb_2_.ID
                     where 
-                        tb_1_.STUDENT_ID in(?, ?)
+                        tb_1_.THE_STUDENT_ID in(?, ?)
                 `,
                 args: [4, 1],
                 purpose: "loadAssociation(Student.learningLinks)"

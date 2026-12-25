@@ -378,8 +378,8 @@ export const COURSE = model("Course", "id", class {
 export const LEARNING_LINK = model("LearningLink", "id", class {
     id = prop.i64()
     score = prop.i16().nullable()
-    student = prop.m2o(STUDENT)
-    course = prop.m2o(COURSE).joinColumns({columns: ["THE_COURSE_ID"]})
+    student = prop.m2o(STUDENT).joinColumns("THE_STUDENT_ID")
+    course = prop.m2o(COURSE).joinColumns({ columns: ["THE_COURSE_ID"]})
 });
 
 export const LIBRARY = model("Library", "id", class {

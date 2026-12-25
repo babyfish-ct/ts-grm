@@ -373,11 +373,11 @@ describe("OptimizationTest", () => {
             {
                 sql: `
                     select 
-                        tb_1_.STUDENT_ID,
+                        tb_1_.THE_STUDENT_ID,
                         tb_1_.THE_COURSE_ID
                     from LEARNING_LINK tb_1_
                     where 
-                        tb_1_.STUDENT_ID in(?, ?, ?, ?)
+                        tb_1_.THE_STUDENT_ID in(?, ?, ?, ?)
                 `,
                 args: [1, 2, 3, 4],
                 purpose: "loadAssociation(Student.learningLinks)"

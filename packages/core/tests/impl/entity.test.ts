@@ -492,16 +492,30 @@ describe("EntityTest", () => {
         expect(vipOrderEntity.tableEntity === orderEntity.tableEntity).toEqual(false);    
     });
 
-    it("issue24", () => {
+    it("issue24And25", () => {
 
         const strategy: DatabaseStrategy = {
             namingStrategy: UPPER_SNAKE_CASE_DATABASE_NAMING_STRATEGY,
             keywordStrategy: EMPTY_KEYWORD_STRATEGY
         };
         const learningLinkEntity = Entity.of(LEARNING_LINK);
-        const coureProp = learningLinkEntity.prop("course");
+        const studentProp = learningLinkEntity.prop("student");
+        const studentIdProp = learningLinkEntity.prop("studentId");
+        const courseProp = learningLinkEntity.prop("course");
         const courseIdProp = learningLinkEntity.prop("courseId");
-        expectStorage(coureProp.toStorage(strategy)).toEqual({
+        expectStorage(studentProp.toStorage(strategy)).toEqual({
+            kind: "COLUMN",
+            name: "THE_STUDENT_ID",
+            referencedColumnName: "ID",
+            referencedProp: "Student.id"
+        });
+        expectStorage(studentIdProp.toStorage(strategy)).toEqual({
+            kind: "COLUMN",
+            name: "THE_STUDENT_ID",
+            referencedColumnName: "ID",
+            referencedProp: "Student.id"
+        });
+        expectStorage(courseProp.toStorage(strategy)).toEqual({
             kind: "COLUMN",
             name: "THE_COURSE_ID",
             referencedColumnName: "ID",

@@ -126,7 +126,7 @@ describe.runIf(isExternalDbTestEnabled)("MergeSqlServerTest", () => {
                 merge into book_author_mapping tb_1_
                 using(
                     select 
-                        tb_3_.STUDENT_ID c1,
+                        tb_3_.THE_STUDENT_ID c1,
                         tb_3_.THE_COURSE_ID c2
                     from LEARNING_LINK tb_3_
                 ) tb_2_

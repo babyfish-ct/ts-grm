@@ -208,13 +208,13 @@ describe("JoinFetchTest", () => {
                 sql: `
                     select 
                         tb_1_.ID,
-                        tb_1_.STUDENT_ID,
+                        tb_1_.THE_STUDENT_ID,
                         tb_1_.THE_COURSE_ID,
                         tb_2_.NAME,
                         tb_3_.NAME
                     from LEARNING_LINK tb_1_
                     inner join STUDENT tb_2_ on 
-                        tb_1_.STUDENT_ID = tb_2_.ID
+                        tb_1_.THE_STUDENT_ID = tb_2_.ID
                     inner join COURSE tb_3_ on 
                         tb_1_.THE_COURSE_ID = tb_3_.ID
                     where 

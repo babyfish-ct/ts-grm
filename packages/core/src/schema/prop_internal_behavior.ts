@@ -1204,6 +1204,13 @@ function __joinColumnsDataOf(data: any, targetModelRef: any): __ForeignKeyData |
         return undefined;
     }
     const keyProp = targetModelRef?._idKey;
+    if (typeof data === "string") {
+        return {
+            keyProp: keyProp,
+            columns: [__joinColumnDataOf(data)],
+            cascade: "NONE"
+        };
+    }
     if (Array.isArray(data)) {
         const arr = data as JoinColumns;
         const columns = arr.map(__joinColumnDataOf);

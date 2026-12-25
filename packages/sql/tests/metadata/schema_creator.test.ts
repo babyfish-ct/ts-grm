@@ -812,7 +812,7 @@ describe("SchemaCreatorTest", () => {
                         "nullable": true
                     },
                     {
-                        "name": "STUDENT_ID",
+                        "name": "THE_STUDENT_ID",
                         "referenceName": "ID",
                         "type": "I64",
                         "nullable": false
@@ -831,12 +831,12 @@ describe("SchemaCreatorTest", () => {
                     },
                     {
                         "kind": "UNIQUE",
-                        "columns": ["STUDENT_ID", "THE_COURSE_ID"],
+                        "columns": ["THE_STUDENT_ID", "THE_COURSE_ID"],
                         "implicit": "MIDDLE_ENTITY"
                     },
                     {
                         "kind": "FOREIGN_KEY",
-                        "columns": ["STUDENT_ID"],
+                        "columns": ["THE_STUDENT_ID"],
                         "referencedColumns": ["ID"],
                         "cascade": "NONE"
                     },
@@ -1230,7 +1230,7 @@ describe("SchemaCreatorTest", () => {
             create table LEARNING_LINK(
                 ID integer not null, 
                 SCORE integer null, 
-                STUDENT_ID integer not null, 
+                THE_STUDENT_ID integer not null, 
                 THE_COURSE_ID integer not null, 
 
                 constraint LEARNING_LINK_constraint_1
@@ -1238,10 +1238,10 @@ describe("SchemaCreatorTest", () => {
 
                 -- Implicit unique constraint for middle table
                 constraint LEARNING_LINK_constraint_2
-                    unique(STUDENT_ID, THE_COURSE_ID), 
+                    unique(THE_STUDENT_ID, THE_COURSE_ID), 
 
                 constraint LEARNING_LINK_constraint_3
-                    foreign key(STUDENT_ID)
+                    foreign key(THE_STUDENT_ID)
                         references STUDENT(ID), 
 
                 constraint LEARNING_LINK_constraint_4
