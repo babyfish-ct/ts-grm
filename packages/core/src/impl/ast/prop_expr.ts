@@ -66,6 +66,7 @@ export function createTableProp(
         case "F32":
         case "F64":
             return new PropNumExpr(directTable, prop, isAssociation);
+        case "TEXT":
         case "STR":
             return new PropStrExpr(directTable, prop, isAssociation);
         case "DATETIME":
