@@ -56,7 +56,9 @@ implements MutableUpdate<TModel> {
         }
         const valueExpr = value instanceof spi.AbstractExpr
             ? value
-            : dsl.literal(value) as spi.AbstractExpr<any>;
+            : value != null
+                ? dsl.literal(value) as spi.AbstractExpr<any>
+                : dsl.nullConstant(prop) as spi.AbstractExpr<any>;
         this._bindings.push({prop, valueExpr});
         return this;
     }

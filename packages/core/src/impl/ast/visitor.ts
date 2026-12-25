@@ -126,6 +126,8 @@ export interface Visitor {
     visitLiteral(value: any): void;
 
     visitConstant(value: number): void;
+
+    visitNull(): void;
 }
 
 export abstract class AbstractVisitor implements Visitor {
@@ -385,11 +387,9 @@ export abstract class AbstractVisitor implements Visitor {
         expr.valueExpr.accept(this);
     }
 
-    visitLiteral(_: any): void {
+    visitLiteral(_: any): void {}
 
-    }
+    visitConstant(_: number): void {}
 
-    visitConstant(_: number): void {
-        
-    }
+    visitNull(): void {}
 }

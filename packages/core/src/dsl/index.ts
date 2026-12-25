@@ -13,7 +13,7 @@
  */
 
 import { count, sum, min, max, avg } from "./aggregate";
-import { and, constant, literal, not, or } from "./expression";
+import { and, constant, literal, not, nullConstant, or } from "./expression";
 import { all, any, exists, notExists, subQuery } from "./sub_query";
 import { unionAll, union, except, exceptAll, intersect, intersectAll } from "./merged_query";
 import { native } from "./native";
@@ -172,6 +172,7 @@ export const dsl = {
     associationModel,
     literal,
     constant,
+    nullConstant,
     tuple,
     native
 } as const;

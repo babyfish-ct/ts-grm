@@ -26,7 +26,7 @@ export function createLiteral(
     as?: "AS_NUMBER" | "AS_ENUM_SET"
 ): AbstractExpr<any> {
     if (value == null) {
-        throw new ArgumentError("The argument cannot be null");
+        throw new ArgumentError(`The argument cannot be null, please use "dsl.nullConstant"`);
     }
     switch (typeof value) {
         case "string":

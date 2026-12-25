@@ -4,7 +4,7 @@ import { useSqliteClientWithData } from "../data_utils";
 import { setRollbackOnly } from "./utils";
 import { BOOK, BOOK_STORE } from "../model/model";
 import { dsl, err } from "@ts-grm/core";
-import { newSqlClient } from "@/index";
+import { newSqlClient, spi } from "@/index";
 
 describe("UpdateSqliteTest", () => {
 
@@ -90,7 +90,7 @@ describe("UpdateSqliteTest", () => {
             setRollbackOnly(sqlClient);
             return await sqlClient
                 .createUpdate(BOOK, (u, book) => {
-                    u.set("storeId", 1)
+                    u.set("storeId", "1");
                     u.set("price", book.price.plus(10));
                     u.where(
                         dsl.tuple(book.name, book.edition).in(
@@ -117,7 +117,49 @@ describe("UpdateSqliteTest", () => {
                     ID,
                     TYPE
             `,
-            args: [1, 10, 'GraphQL in Action', 2, 'GraphQL in Action', 3],
+            args: ["1", 10, 'GraphQL in Action', 2, 'GraphQL in Action', 3],
+            purpose: "update"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [11, "PdfElectronicBook"],
+                [12, "PdfElectronicBook"]
+            ]
+        });
+    });
+
+    it("updateBySelfForIssue21", async() => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createUpdate(BOOK, (u, book) => {
+                    u.set("storeId", undefined);
+                    u.where(
+                        dsl.tuple(book.name, book.edition).in(
+                            ["GraphQL in Action", 2],
+                            ["GraphQL in Action", 3]
+                        )
+                    );
+                })
+                .returning("id", "__discriminator")
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                update BOOK 
+                set 
+                    STORE_ID = null
+                where 
+                    (BOOK.NAME, BOOK.EDITION) in(
+                        (?, ?),
+                        (?, ?)
+                    )
+                returning 
+                    ID,
+                    TYPE
+            `,
+            args: ['GraphQL in Action', 2, 'GraphQL in Action', 3],
             purpose: "update"
         });
         expect(result).toEqual({

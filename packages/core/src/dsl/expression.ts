@@ -19,7 +19,7 @@ import { AbstractStrExpr, ConcatExpr } from "@/impl/ast/str_expr";
 import { ArgumentError } from "@/error/common";
 import { getInternalFactory } from "@/impl/ast/internal_factory";
 import { CompoundPred } from "@/impl/ast/pred";
-import { ConstantExpr } from "@/impl/ast/constant";
+import { ConstantExpr, NullConstantExpr } from "@/impl/ast/constant";
 import { __I64PropContract, __NullityType, __ScalarPropContract } from "@/schema/prop_internal_types";
 import { 
     __ExpressionItf, 
@@ -35,6 +35,7 @@ import {
     __DateNullableMethodsItf, 
     __EnumSetNullableMethodsItf
 } from "./expression_internal_types";
+import { AssociationProp, EntityProp } from "@/impl";
 
 export type Expression<T> = 
     __ExpressionItf<T> & (
@@ -194,6 +195,12 @@ export function constant(
     value: number
 ): NumExpression<number> {
     return new ConstantExpr(value) as any;
+}
+
+export function nullConstant(
+    metadta: "BOOL" | "INTEGER" | "FLOAT" | "DATETIME" | "STRING" | EntityProp | AssociationProp
+): Expression<any> {
+    return new NullConstantExpr(metadta) as any;
 }
 
 export function concat(

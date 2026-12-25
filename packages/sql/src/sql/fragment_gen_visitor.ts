@@ -556,7 +556,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 this._compositeStack.current.add(new Source(realTables.slice(1), undefined));
             }
         }
-        const wherePred = del.isFilterIgnored
+        const wherePred = del.options.isFilterIgnored
             ? del.wherePred
             : withFilters(this.sqlClient, del.tables, del.wherePred);
         if (wherePred != null) {
@@ -986,6 +986,10 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
 
     visitConstant(value: number): void {
         this._compositeStack.current.add(value.toString());
+    }
+
+    visitNull(): void {
+        this._compositeStack.current.add("null");
     }
 
     private _visitProjection(projection: spi.ProjectionContract): void {
