@@ -43,7 +43,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdateMySqlTest", () => {
         sqlRecord.assert({
             sql: `
                 update BOOK tb_1_
-                set
+                set 
                     tb_1_.PRICE = tb_1_.PRICE + ?
                 where 
                     (tb_1_.NAME, tb_1_.EDITION) in(
@@ -89,7 +89,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdateMySqlTest", () => {
                 update BOOK tb_1_
                 inner join BOOK_STORE tb_2_ on 
                     tb_1_.STORE_ID = tb_2_.ID
-                set
+                set 
                     tb_1_.PRICE = tb_1_.PRICE + ?
                 where 
                     tb_2_.NAME = ?
@@ -138,7 +138,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdateMySqlTest", () => {
                         tb_3_.EDITION = ?
                 ) tb_2_ on 
                     tb_1_.NAME = tb_2_.c1
-                set
+                set 
                     tb_1_.PRICE = tb_1_.PRICE + ?
                 where 
                         tb_1_.EDITION = ?
@@ -193,7 +193,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdateMySqlTest", () => {
                 update BOOK tb_1_
                 inner join tb_2_ on 
                     tb_1_.NAME = tb_2_.c1
-                set
+                set 
                     tb_1_.PRICE = tb_1_.PRICE + ?
                 where 
                         tb_1_.EDITION = ?

@@ -30,7 +30,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdateSqlServerTest", () => {
         sqlRecord.assert({
             sql: `
                 update tb_1_
-                set
+                set 
                     PRICE = tb_1_.PRICE + @p1
                 output 
                     inserted.ID,
@@ -89,7 +89,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdateSqlServerTest", () => {
         sqlRecord.assert({
             sql: `
                 update tb_1_
-                set
+                set 
                     PRICE = tb_1_.PRICE + @p1
                 output 
                     inserted.ID,
@@ -142,7 +142,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdateSqlServerTest", () => {
         sqlRecord.assert({
             sql: `
                 update tb_1_
-                set
+                set 
                     PRICE = tb_1_.PRICE + @p1
                 output 
                     inserted.ID,
@@ -212,7 +212,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdateSqlServerTest", () => {
                             tb_3_.EDITION = @p1
                     )
                 update tb_1_
-                set
+                set 
                     PRICE = tb_1_.PRICE + @p2
                 output 
                     inserted.ID,

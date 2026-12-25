@@ -464,7 +464,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             this._compositeStack.current.add(new Source(realTables.slice(0, 1), undefined))
         }
         {
-            this._compositeStack.current.add("\nset");
+            this._compositeStack.current.add("\nset ");
             using _ = this._compositeStack.with(new Scope("INDENT"));
             for (const binding of update.bindings) {
                 this._compositeStack.current.separator();

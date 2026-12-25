@@ -4,6 +4,7 @@ import { useSqliteClientWithData } from "../data_utils";
 import { setRollbackOnly } from "./utils";
 import { BOOK, BOOK_STORE } from "../model/model";
 import { dsl, err } from "@ts-grm/core";
+import { newSqlClient } from "@/index";
 
 describe("UpdateSqliteTest", () => {
 
@@ -30,7 +31,7 @@ describe("UpdateSqliteTest", () => {
         sqlRecord.assert({
             sql: `
                 update BOOK 
-                set
+                set 
                     PRICE = BOOK.PRICE + ?
                 where 
                     (BOOK.NAME, BOOK.EDITION) in(
@@ -41,6 +42,37 @@ describe("UpdateSqliteTest", () => {
                     ID,
                     TYPE
             `,
+            args: [10, 'GraphQL in Action', 2, 'GraphQL in Action', 3],
+            purpose: "update"
+        });
+        expect(result).toEqual({
+            affectedRowCount: 2,
+            rows: [
+                [11, "PdfElectronicBook"],
+                [12, "PdfElectronicBook"]
+            ]
+        });
+    });
+
+    it("updateByForIssue19", async() => {
+        const sc = newSqlClient(sqlClient, { sqlLogger: { pretty: false }});
+        const result = await sc.execute(async () => {
+            setRollbackOnly(sc);
+            return await sc
+                .createUpdate(BOOK, (u, book) => {
+                    u.set("price", book.price.plus(10));
+                    u.where(
+                        dsl.tuple(book.name, book.edition).in(
+                            ["GraphQL in Action", 2],
+                            ["GraphQL in Action", 3]
+                        )
+                    );
+                })
+                .returning("id", "__discriminator")
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `update BOOK  set PRICE = BOOK.PRICE + ? where (BOOK.NAME, BOOK.EDITION) in((?, ?), (?, ?)) returning ID, TYPE`,
             args: [10, 'GraphQL in Action', 2, 'GraphQL in Action', 3],
             purpose: "update"
         });
@@ -84,7 +116,7 @@ describe("UpdateSqliteTest", () => {
         sqlRecord.assert({
             sql: `
                 update BOOK 
-                set
+                set 
                     PRICE = BOOK.PRICE + ?
                 from 
                     BOOK_STORE tb_1_
@@ -136,7 +168,7 @@ describe("UpdateSqliteTest", () => {
         sqlRecord.assert({
             sql: `
                 update BOOK 
-                set
+                set 
                     PRICE = BOOK.PRICE + ?
                 from 
                     (
@@ -205,7 +237,7 @@ describe("UpdateSqliteTest", () => {
                             tb_2_.EDITION = ?
                     )
                 update BOOK 
-                set
+                set 
                     PRICE = BOOK.PRICE + ?
                 from 
                     tb_1_

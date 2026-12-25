@@ -30,7 +30,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
         sqlRecord.assert({
             sql: `
                 update BOOK tb_1_
-                set
+                set 
                     PRICE = tb_1_.PRICE + $1
                 where 
                     (tb_1_.NAME, tb_1_.EDITION) in (
@@ -85,7 +85,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
         sqlRecord.assert({
             sql: `
                 update BOOK tb_1_
-                set
+                set 
                     PRICE = tb_1_.PRICE + $1
                 from 
                     BOOK_STORE tb_2_
@@ -137,7 +137,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
         sqlRecord.assert({
             sql: `
                 update BOOK tb_1_
-                set
+                set 
                     PRICE = tb_1_.PRICE + $1
                 from 
                     (
@@ -206,7 +206,7 @@ describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
                             tb_3_.EDITION = $1
                     )
                 update BOOK tb_1_
-                set
+                set 
                     PRICE = tb_1_.PRICE + $2
                 from 
                     tb_2_

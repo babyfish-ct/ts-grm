@@ -74,7 +74,7 @@ describe("DeleteSqliteTest", () => {
         sqlRecord.assert({
             sql: `
                 update "COMMENT" 
-                set
+                set 
                     DELETED_AT = ?
                 where 
                         lower("COMMENT".NAME) like ?
