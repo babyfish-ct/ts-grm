@@ -154,7 +154,7 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
                 using(
                     select 
                         tb_3_.STUDENT_ID c1,
-                        tb_3_.COURSE_ID c2
+                        tb_3_.THE_COURSE_ID c2
                     from LEARNING_LINK tb_3_
                 ) tb_2_
                 on 

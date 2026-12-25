@@ -348,7 +348,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertSqlServerTest", () => {
                 using(
                     select 
                         tb_3_.STUDENT_ID c1,
-                        tb_3_.COURSE_ID c2
+                        tb_3_.THE_COURSE_ID c2
                     from LEARNING_LINK tb_3_
                 ) tb_2_
                 on 
@@ -409,7 +409,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertSqlServerTest", () => {
                     tb_2_(c1, c2) as (
                         select 
                             tb_3_.STUDENT_ID,
-                            tb_3_.COURSE_ID
+                            tb_3_.THE_COURSE_ID
                         from LEARNING_LINK tb_3_
                     )
                 merge into book_author_mapping tb_1_

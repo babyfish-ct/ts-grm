@@ -145,7 +145,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertPostgresTest", () => {
                 )
                 select 
                     tb_1_.STUDENT_ID,
-                    tb_1_.COURSE_ID
+                    tb_1_.THE_COURSE_ID
                 from LEARNING_LINK tb_1_
                 on conflict(
                     book_id,
@@ -193,7 +193,7 @@ describe.runIf(isExternalDbTestEnabled)("InsertPostgresTest", () => {
                     inserted_source__(c1, c2) as (
                         select 
                             tb_1_.STUDENT_ID,
-                            tb_1_.COURSE_ID
+                            tb_1_.THE_COURSE_ID
                         from LEARNING_LINK tb_1_
                     )
                 insert into book_author_mapping(

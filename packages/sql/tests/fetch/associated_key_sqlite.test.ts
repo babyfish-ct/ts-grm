@@ -287,7 +287,7 @@ describe("AssociatedKeySqliteTest", () => {
                 sql: `
                     select 
                         tb_1_.STUDENT_ID,
-                        tb_1_.COURSE_ID
+                        tb_1_.THE_COURSE_ID
                     from LEARNING_LINK tb_1_
                     where 
                         tb_1_.STUDENT_ID in(?, ?)

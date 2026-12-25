@@ -1,5 +1,5 @@
 import { Entity } from "@/impl/entity";
-import { PAPER_BOOK, ORDER_ITEM, BOOK, AUTHOR, TREE_NODE, BOOK_STORE, ELECTRONIC_BOOK, PDF_ELECTRONIC_BOOK, ORDER, VIP_ORDER, STUDENT, COURSE } from "../model/model";
+import { PAPER_BOOK, ORDER_ITEM, BOOK, AUTHOR, TREE_NODE, BOOK_STORE, ELECTRONIC_BOOK, PDF_ELECTRONIC_BOOK, ORDER, VIP_ORDER, STUDENT, COURSE, LEARNING_LINK } from "../model/model";
 import { describe, expect, it } from "vitest";
 import { makeErr } from "@/error/util";
 import { EMPTY_KEYWORD_STRATEGY, expectStorage } from "./utils";
@@ -490,5 +490,28 @@ describe("EntityTest", () => {
         expect(electronicBookEntity.tableEntity === bookEntity.tableEntity).toEqual(false);
         expect(pdfElectronicBookEntity.tableEntity === electronicBookEntity.tableEntity).toEqual(false); 
         expect(vipOrderEntity.tableEntity === orderEntity.tableEntity).toEqual(false);    
+    });
+
+    it("issue24", () => {
+
+        const strategy: DatabaseStrategy = {
+            namingStrategy: UPPER_SNAKE_CASE_DATABASE_NAMING_STRATEGY,
+            keywordStrategy: EMPTY_KEYWORD_STRATEGY
+        };
+        const learningLinkEntity = Entity.of(LEARNING_LINK);
+        const coureProp = learningLinkEntity.prop("course");
+        const courseIdProp = learningLinkEntity.prop("courseId");
+        expectStorage(coureProp.toStorage(strategy)).toEqual({
+            kind: "COLUMN",
+            name: "THE_COURSE_ID",
+            referencedColumnName: "ID",
+            referencedProp: "Course.id"
+        });
+        expectStorage(courseIdProp.toStorage(strategy)).toEqual({
+            kind: "COLUMN",
+            name: "THE_COURSE_ID",
+            referencedColumnName: "ID",
+            referencedProp: "Course.id"
+        });
     });
 });

@@ -567,13 +567,13 @@ describe("SimpleSqliteFetchTest", () => {
                 sql: `
                     select 
                         tb_1_.STUDENT_ID,
-                        tb_1_.COURSE_ID,
+                        tb_1_.THE_COURSE_ID,
                         tb_2_.NAME,
                         tb_2_.DESCRIPTION,
                         tb_2_.IS_ONLINE
                     from LEARNING_LINK tb_1_
                     inner join COURSE tb_2_ on 
-                        tb_1_.COURSE_ID = tb_2_.ID
+                        tb_1_.THE_COURSE_ID = tb_2_.ID
                     where 
                         tb_1_.STUDENT_ID in(?, ?)
                 `,

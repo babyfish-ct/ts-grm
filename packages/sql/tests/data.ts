@@ -298,7 +298,7 @@ insert into COURSE(ID, NAME, DESCRIPTION, IS_ONLINE) values
     (3, 'Workplace Communication and Presentation', 'Develop essential communication skills for professional environments.', true),
     (4, 'Introduction to Artificial Intelligence', 'Overview of AI concepts, algorithms, and real-world applications.', true);
 
-insert into LEARNING_LINK(ID, STUDENT_ID, COURSE_ID, SCORE) values
+insert into LEARNING_LINK(ID, STUDENT_ID, THE_COURSE_ID, SCORE) values
     (1, 1, 2, NULL),
     (2, 1, 3, NULL),
     (3, 2, 4, NULL),

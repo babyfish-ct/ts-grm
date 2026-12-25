@@ -1129,16 +1129,7 @@ export class EntityProp {
         }
         if (this._data.joinEntity != null) {
             return this.middleEntity;
-        } else if (this.scalarType != null) {
-            if (this.referenceProp != null) {
-                const targetKeyProp = this.referenceProp.targetKeyProp;
-                return {
-                    kind: "COLUMN",
-                    name: this._data.columnName ?? "",
-                    referencedProp: targetKeyProp,
-                    referencedColumnName: (targetKeyProp?._getBaseStorage() as Column).name
-                };
-            }
+        } else if (this.scalarType != null && this.referenceProp == null) {
             return {
                 kind: "COLUMN",
                 name: this._data.columnName ?? "",

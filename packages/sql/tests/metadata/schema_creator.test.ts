@@ -818,7 +818,7 @@ describe("SchemaCreatorTest", () => {
                         "nullable": false
                     },
                     {
-                        "name": "COURSE_ID",
+                        "name": "THE_COURSE_ID",
                         "referenceName": "ID",
                         "type": "I64",
                         "nullable": false
@@ -831,7 +831,7 @@ describe("SchemaCreatorTest", () => {
                     },
                     {
                         "kind": "UNIQUE",
-                        "columns": ["STUDENT_ID", "COURSE_ID"],
+                        "columns": ["STUDENT_ID", "THE_COURSE_ID"],
                         "implicit": "MIDDLE_ENTITY"
                     },
                     {
@@ -842,7 +842,7 @@ describe("SchemaCreatorTest", () => {
                     },
                     {
                         "kind": "FOREIGN_KEY",
-                        "columns": ["COURSE_ID"],
+                        "columns": ["THE_COURSE_ID"],
                         "referencedColumns": ["ID"],
                         "cascade": "NONE"
                     }
@@ -1231,21 +1231,21 @@ describe("SchemaCreatorTest", () => {
                 ID integer not null, 
                 SCORE integer null, 
                 STUDENT_ID integer not null, 
-                COURSE_ID integer not null, 
+                THE_COURSE_ID integer not null, 
 
                 constraint LEARNING_LINK_constraint_1
                     primary key(ID), 
 
                 -- Implicit unique constraint for middle table
                 constraint LEARNING_LINK_constraint_2
-                    unique(STUDENT_ID, COURSE_ID), 
+                    unique(STUDENT_ID, THE_COURSE_ID), 
 
                 constraint LEARNING_LINK_constraint_3
                     foreign key(STUDENT_ID)
                         references STUDENT(ID), 
 
                 constraint LEARNING_LINK_constraint_4
-                    foreign key(COURSE_ID)
+                    foreign key(THE_COURSE_ID)
                         references COURSE(ID)
             );
 
