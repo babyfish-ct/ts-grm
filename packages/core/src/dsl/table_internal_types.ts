@@ -124,11 +124,11 @@ export type __MakeExpression<
             ? EnumSetExpression<__MakeType<R, __CombinedNullity<TNullity, Nullity>>>
         : Customized extends true
             ? Expression<__MakeType<R, __CombinedNullity<TNullity, Nullity>>>
-        : R extends Date
+        : [R] extends [Date]
             ? DateExpression<__MakeType<R, __CombinedNullity<TNullity, Nullity>>>
-        : R extends string
+        : [R] extends [string]
             ? StrExpression<__MakeType<R, __CombinedNullity<TNullity, Nullity>>>
-        : R extends number
+        : [R] extends [number]
             ? NumExpression<__MakeType<R, __CombinedNullity<TNullity, Nullity>>>
         : Expression<__MakeType<R, __CombinedNullity<TNullity, Nullity>>>
     : never;

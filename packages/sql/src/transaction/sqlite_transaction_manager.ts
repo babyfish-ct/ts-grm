@@ -111,7 +111,7 @@ class SqliteExecutor implements Executor {
         _: Purpose
     ): Promise<number> {
         const stmt = this._database.prepare(sql);
-        const values = args.map(v => v.value instanceof Date ? v.value.toISOString().replace('T', ' ').slice(0, 19) : v.value);
+        const values = args.map(translateSqliteValue);
         return stmt.run(...values).changes;
     }
 
@@ -122,7 +122,7 @@ class SqliteExecutor implements Executor {
     ): Promise<DataRows> {
         const stmt = this._database.prepare(sql);
         stmt.raw(true);
-        const values = args.map(v => v.value instanceof Date ? v.value.toISOString().replace('T', ' ').slice(0, 19) : v.value);
+        const values = args.map(translateSqliteValue);
         return stmt.all(values) as DataRows;
     }
 
@@ -134,10 +134,24 @@ class SqliteExecutor implements Executor {
         const stmt = this._database.prepare(sql);
         stmt.raw(true);
         for (const args of binds) {
-            const values = args.map(v => v.value instanceof Date ? v.value.toISOString().replace('T', ' ').slice(0, 19) : v.value);
+            const values = args.map(translateSqliteValue);
             const rows = stmt.all(values) as DataRows;
             results.push(rows);
         }
         return results;
     }
 }
+
+export function translateSqliteValue(v: Value) {
+    const data = v.value;
+    return (
+        data instanceof Date 
+            ? data.toISOString().replace('T', ' ').slice(0, 19)
+        : data === true
+            ? 1
+        : data === false
+            ? 0
+        : data
+    );
+}
+

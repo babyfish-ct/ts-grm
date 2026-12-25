@@ -937,9 +937,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
     }
 
     visitConcatExpr(expr: spi.ConcatExpr): void {
-        for (const valueExpr of expr.valueExprs) {
-            valueExpr.accept(this);
-        }
+        this._nodeRender.renderConcatExpr(expr, this._nodeRenderContext);
     }
 
     visitUnaryMinusExpr(expr: spi.UnaryMinusExpr<any>): void {

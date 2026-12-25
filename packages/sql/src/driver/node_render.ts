@@ -83,6 +83,11 @@ export interface NodeRender {
         ctx: NodeRenderContext
     ): void;
 
+    renderConcatExpr(
+        expr: spi.ConcatExpr,
+        ctx: NodeRenderContext
+    ): void;
+
     renderDtPlusExpr(
         expr: spi.DtPlusExpr,
         ctx: NodeRenderContext

@@ -287,7 +287,7 @@ function writeStaticGet(
                 });
             }
             writer.code("default:").scope("BLANK", () => {
-                writer.code("throw new Error();").newLine(";");
+                writer.code(`throw new Error("Illegal col index");`).newLine(";");
             });
         });
     }).newLine();

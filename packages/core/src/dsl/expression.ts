@@ -215,7 +215,7 @@ export function concat(
         }
         return (value as any) as AbstractStrExpr;
     });
-    throw new ConcatExpr(arr);
+    return new ConcatExpr(arr) as any;
 }
 
 export type SubqueryError = 

@@ -261,6 +261,20 @@ export abstract class AbstractNodeRender implements NodeRender {
         ctx.text(")");
     }
 
+    renderConcatExpr(
+        expr: spi.ConcatExpr,
+        ctx: NodeRenderContext
+    ): void {
+        using _ = ctx.withPrecedence(Precedence.ROOT);
+        ctx.text("concat(");
+        using __ = ctx.withComposite(new Scope("COMMA"));
+        for (const valueExpr of expr.valueExprs) {
+            ctx.separator();
+            ctx.render(valueExpr);
+        }
+        ctx.text(")");
+    }
+
     renderDtPlusExpr(
         _expr: spi.DtPlusExpr,
         _ctx: NodeRenderContext

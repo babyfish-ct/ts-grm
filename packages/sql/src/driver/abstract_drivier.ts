@@ -17,7 +17,6 @@ import { NodeRender } from "./node_render";
 import { TransactionManager } from "@/transaction/transaction_manger";
 import { KEYWORDS } from "./utils";
 import { ScalarType, spi } from "@ts-grm/core";
-import { tuple } from "zod";
 
 export abstract class AbstractDriver implements Driver {
     

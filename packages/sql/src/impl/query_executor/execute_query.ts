@@ -63,7 +63,7 @@ export async function executeQuery<TProjection extends RootQueryProjection<any>>
             case "ROOT_MAP":
                 return await readColumnMap(sqlClient, contract.projection.selections, nullAsUndefined, dataRowReader);
             default:
-                throw new Error();
+                throw new Error("Illegal query projection");
         }
     });
 }

@@ -20,6 +20,7 @@ import { Value } from "@/sql/fragment";
 
 // Only important types
 import type { Pool, PoolConnection } from "mysql2/promise";
+import { translateValue } from "./translate_value";
 
 export class MySqlTransactionManager extends AbstractTransactionManager<MySqlTransactionContext> {
 
@@ -97,7 +98,7 @@ class MySqlExecutor implements Executor {
         args: ReadonlyArray<Value>,
         _: Purpose
     ): Promise<number> {
-        const values = args.map(v => v.value);
+        const values = args.map(translateValue);
         const [result] = await this._con.execute({
             sql, 
             values,
@@ -111,7 +112,7 @@ class MySqlExecutor implements Executor {
         args: ReadonlyArray<Value>, 
         purpose: Purpose
     ): Promise<DataRows> {
-        const values = args.map(v => v.value);
+        const values = args.map(translateValue);
         if (purpose.kind === "INSERT") {
             const [result] = await this._con.execute({
                 sql, 

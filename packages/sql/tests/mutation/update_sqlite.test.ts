@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { newSqlRecord } from "../utils";
 import { useSqliteClientWithData } from "../data_utils";
 import { setRollbackOnly } from "./utils";
-import { BOOK, BOOK_STORE } from "../model/model";
-import { dsl, err } from "@ts-grm/core";
+import { BOOK, BOOK_STORE, COURSE } from "../model/model";
+import { __AllModelMembers, __MakeExpression, dsl, err, Expression } from "@ts-grm/core";
 import { newSqlClient, spi } from "@/index";
 
 describe("UpdateSqliteTest", () => {
@@ -168,6 +168,39 @@ describe("UpdateSqliteTest", () => {
                 [11, "PdfElectronicBook"],
                 [12, "PdfElectronicBook"]
             ]
+        });
+    });
+
+    it("updateSelfByIssue22", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return await sqlClient
+                .createUpdate(COURSE, (u, course) => {
+                    const expr = dsl.concat(course.description, "(online)");
+                    u.set("description", expr);
+                    u.where(course.isOnline);
+                })
+                .returning("id")
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                update COURSE 
+                set 
+                    DESCRIPTION = concat(
+                        COURSE.DESCRIPTION,
+                        ?)
+                where 
+                    COURSE.IS_ONLINE = ?
+                returning 
+                    ID
+            `,
+            args: ['(online)', true],
+            purpose: "update"
+        });
+        expect(result).toEqual({ 
+            affectedRowCount: 3, 
+            rows: [ 1, 3, 4 ] 
         });
     });
 

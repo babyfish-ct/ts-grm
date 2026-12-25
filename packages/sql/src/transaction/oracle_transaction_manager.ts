@@ -21,6 +21,7 @@ import { AbstractSyncPool } from "./abstract_sync_pool";
 
 // Only import types
 import type OracleDB from "oracledb";
+import { translateValue } from "./translate_value";
 
 /**
  * The underlying `OracleDB.Pool` provided by `oracledb` 
@@ -145,7 +146,7 @@ class OracleExecutor implements Executor {
         _: Purpose
     ): Promise<DataRows> {
         const runtime = await oracelRuntime(); 
-        const values = args.map(v => v.value);
+        const values = args.map(translateValue);
         const result = await this._con.execute(
             sql, 
             values, 

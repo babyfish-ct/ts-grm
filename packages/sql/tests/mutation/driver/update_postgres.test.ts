@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isExternalDbTestEnabled, newSqlRecord } from "../../utils";
 import { usePostgresClientWithData } from "../../data_utils";
 import { setRollbackOnly } from "../utils";
-import { BOOK, BOOK_STORE } from "../../model/model";
+import { BOOK, BOOK_STORE, COURSE } from "../../model/model";
 import { dsl, err } from "@ts-grm/core";
 
 describe.runIf(isExternalDbTestEnabled)("UpdatePostgresTest", () => {
