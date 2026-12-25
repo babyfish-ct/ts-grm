@@ -75,7 +75,7 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
             sql: `
                 merge into BOOK tb_1_
                 using(
-                    select
+                    select 
                         unnest($1::text[]) TYPE,
                         unnest($2::text[]) NAME,
                         unnest($3::integer[]) EDITION,
