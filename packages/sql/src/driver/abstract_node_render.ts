@@ -285,17 +285,23 @@ export abstract class AbstractNodeRender implements NodeRender {
     renderSourceRows(
         rows: Iterable<spi.SourceRow>,
         props: ReadonlyArray<spi.EntityProp | spi.AssociationProp>,
+        alignedRowCount: number | undefined,
         _: SqlClientImplementor,
         ctx: NodeRenderContext
     ): void {
         ctx.text("\nvalues\n");
         using __ = ctx.withComposite(new Scope("COMMA"));
+        let rowIndex = 0;
         for (const row of rows) {
             ctx.separator();
             using _ = ctx.withComposite(new Scope("VALUES", false));
             for (let i = 0; i < props.length; i++) {
                 ctx.separator();
                 ctx.render(new Value(row.get(i), props[i]!.explicitDataType));
+            }
+            if (alignedRowCount != null) {
+                ctx.separator();
+                ctx.render(new Value(rowIndex++, spi.ExplicitDataType.INTEGER));
             }
         }
     }

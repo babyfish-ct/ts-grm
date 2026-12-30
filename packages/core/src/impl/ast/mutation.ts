@@ -69,6 +69,8 @@ export interface MergeContract {
     readonly isFakeUpdate: boolean;
 
     readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp | typeof INSERTED_FLAG> | undefined;
+
+    readonly alignedRowCount: number | undefined;
 }
 
 export interface SourceRow {

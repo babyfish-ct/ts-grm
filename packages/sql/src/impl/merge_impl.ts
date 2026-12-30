@@ -25,7 +25,8 @@ import {
     MutationResult, 
     MutationResultWithData, 
     INSERTED_FLAG, 
-    Merge, 
+    MergeBySource,
+    MergeByValues, 
     ReturnedMerge, 
     spi
 } from "@ts-grm/core";
@@ -35,9 +36,7 @@ import { importedPropsOf } from "./utils";
 
 export class MergeImpl<
     TModel extends AnyModel | AnyAssociationModel
-> implements Merge<
-    TModel
->, spi.MergeContract, spi.Node {
+> implements MergeBySource<TModel>, MergeByValues<TModel>, spi.MergeContract, spi.Node {
 
     constructor(
         readonly sqlClient: SqlClientImplementor,
@@ -83,7 +82,7 @@ export class MergeImpl<
         const TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
     >(
         ...keys: TKeys
-    ): ReturnedMerge<TModel, TKeys> {
+    ): ReturnedMerge<TModel, TKeys, false> {
         if (keys.length < 1) {
             throw new err.ArgumentError(`The function "returning" must accept at least one key`);
         }
@@ -98,11 +97,40 @@ export class MergeImpl<
             this.matchedBindings,
             this.unmatchedBindings,
             this.isFakeUpdate,
-            returnedProps
+            returnedProps,
+            false
+        );
+    }
+
+    returningAligned<
+        const TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
+    >(
+        ...keys: TKeys
+    ): ReturnedMerge<TModel, TKeys, true> {
+        if (keys.length < 1) {
+            throw new err.ArgumentError(`The function "returningAligned" must accept at least one key`);
+        }
+        const returnedProps = importedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
+        return new ReturnedMergeImpl(
+            this.sqlClient,
+            this.source,
+            this.valueProps,
+            this.table,
+            this.sourceTable,
+            this.condition,
+            this.matchedBindings,
+            this.unmatchedBindings,
+            this.isFakeUpdate,
+            returnedProps,
+            true
         );
     }
 
     get returnedProps(): ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG> | undefined {
+        return undefined;
+    }
+
+    get alignedRowCount(): undefined {
         return undefined;
     }
 
@@ -113,11 +141,15 @@ export class MergeImpl<
 
 export class ReturnedMergeImpl<
     TModel extends AnyModel | AnyAssociationModel,
-    TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
+    TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>,
+    TAligned extends boolean
 > implements ReturnedMerge<
     TModel,
-    TKeys
+    TKeys,
+    TAligned
 >, spi.MergeContract, spi.Node {
+
+    readonly alignedRowCount: number | undefined;
 
     constructor(
         readonly sqlClient: SqlClientImplementor,
@@ -129,8 +161,27 @@ export class ReturnedMergeImpl<
         readonly matchedBindings: ReadonlyArray<spi.Binding> | undefined,
         readonly unmatchedBindings: ReadonlyArray<spi.Binding> | undefined,
         readonly isFakeUpdate: boolean,
-        readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG> | undefined
-    ) {}
+        readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG> | undefined,
+        aligned: TAligned
+    ) {
+        if (aligned) {
+            if (source instanceof BaseModelImpl) {
+                throw new err.ArgumentError(`"aligned" cannot be true when source is base model`);
+            }
+            let size: number;
+            if (Array.isArray(source)) {
+                size = source.length;
+            } else {
+                size = 0;
+                for (const _ of source as Iterable<any>) {
+                    size++;
+                }
+            }
+            this.alignedRowCount = size > 1 ? size : undefined;
+        } else {
+            this.alignedRowCount = undefined;
+        }
+    }
 
     get kind(): "BY_VALUES" | "BY_BASE_MODEL" {
         return this.source instanceof BaseModelImpl
@@ -145,13 +196,29 @@ export class ReturnedMergeImpl<
             readonly nullAsUndefined: TNullAsUndefined
         }
     ): Promise<
-        TKeys["length"] extends 1
+        TAligned extends false
+            ? TKeys["length"] extends 1
+                ? MutationResultWithData<
+                    __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
+                >
+                : MutationResultWithData<{
+                    -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
+                }>
+        : TNullAsUndefined extends true
+            ? TKeys["length"] extends 1
+                ? MutationResultWithData<
+                    __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> | undefined
+                >
+                : MutationResultWithData<{
+                    -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
+                } | undefined>
+        : TKeys["length"] extends 1
             ? MutationResultWithData<
-                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
+                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> | null
             >
             : MutationResultWithData<{
                 -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-            }>
+            } | null>
     > {
         const result = await executeMerge(
             this.sqlClient,

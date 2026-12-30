@@ -38,7 +38,7 @@ import { hasAll, importedPropsOf } from "./utils";
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { OnConflictUpdateContextImpl } from "./on_conflict_update_context_impl";
 import { OnConflictEntityUpdateContext } from "@ts-grm/core";
-import { MERGED_SOURCE } from "./mutable_merge_impl";
+import { MERGED_SOURCE } from "./mutation_executor/utils";
 
 export class InsertImpl<
     TModel extends AnyModel | AnyAssociationModel

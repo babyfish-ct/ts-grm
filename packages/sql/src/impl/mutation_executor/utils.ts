@@ -5,6 +5,7 @@ import { convertData } from "../data_converter";
 export function processMutationRows(
     rows: DataRows,
     returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
+    alignedRowCount: number | undefined,
     nullAsUndefined: boolean,
     dataGetter: DataGetter | undefined
 ): ReadonlyArray<any> {
@@ -12,19 +13,19 @@ export function processMutationRows(
     if (size === 0) {
         return rows;
     }
-    const arr = rows as Array<any>;
+    const finalRows = alignedRowCount == null ? new Array(alignedRowCount) : rows as Array<any>;
     const nullValue = nullAsUndefined ? undefined : null;
     const finalGetter: DataGetter = dataGetter ?? ((row, i, _) => row[i]);
     if (returnedProps.length === 1) {
         for (let i = 0; i < size; i++) {
-            arr[i] = processMutationData(finalGetter(arr[i], 0, returnedProps[0]!), returnedProps[0]!, nullValue);
+            finalRows[i] = processMutationData(finalGetter(rows[i]!, 0, returnedProps[0]!), returnedProps[0]!, nullValue);
         }
     } else {
         for (let i = 0; i < size; i++) {
-            arr[i] = processMutationRow(arr[i]!, returnedProps, nullValue, finalGetter);
+            finalRows[i] = processMutationRow(rows[i]!, returnedProps, nullValue, finalGetter);
         }
     }
-    return rows;
+    return finalRows;
 }
 
 function processMutationRow(
@@ -34,7 +35,7 @@ function processMutationRow(
     dataGetter: DataGetter
 ): DataRow {
     const span = returnedProps.length;
-    const arr = Array.isArray(row) ? row as Array<any> : [];
+    const arr = [];
     for (let i = 0; i < span; i++) {
         arr[i] = processMutationData(dataGetter(row, i, returnedProps[i]!), returnedProps[i]!, nullValue);
     }
@@ -109,3 +110,7 @@ export function fakeUpdatedProp(
 }
 
 export const FAKE_UPDATE_COMMENT = " /* fake update */ ";
+
+export const MERGED_SOURCE = "merged_source__";
+
+export const SOURCE_ROW_INDEX = "source_row_index__";

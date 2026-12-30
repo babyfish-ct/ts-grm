@@ -258,6 +258,7 @@ async function executeDeleteStatement(
         rows: processMutationRows(
             rows, 
             del.returnedProps, 
+            undefined,
             options.nullAsUndefined, 
             sqlClient.driver.returningStrategy.getter
         )

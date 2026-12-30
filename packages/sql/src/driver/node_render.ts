@@ -101,6 +101,7 @@ export interface NodeRender {
     renderSourceRows(
         rows: Iterable<spi.SourceRow>,
         props: ReadonlyArray<spi.EntityProp | spi.AssociationProp>,
+        alignedRowCount: number | undefined,
         sqlClient: SqlClientImplementor,
         ctx: NodeRenderContext
     ): void;

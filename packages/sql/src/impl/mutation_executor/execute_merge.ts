@@ -42,13 +42,14 @@ export async function executeMerge(
             const rows = await sqlClient.executor.executeQuery(
                 sql, 
                 args, 
-                getExplicitPurpose() ?? { kind: "MERGE"}
+                getExplicitPurpose() ?? { kind: "MERGE" }
             );
             return {
                 affectedRowCount: rows.length,
                 rows: processMutationRows(
                     rows, 
                     merge.returnedProps, 
+                    merge.alignedRowCount,
                     options.nullAsUndefined, 
                     sqlClient.driver.returningStrategy.getter
                 )

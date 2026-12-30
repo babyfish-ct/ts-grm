@@ -65,7 +65,8 @@ export type {
     MutableMergeMatcher,
     MutableMergeMatchable,
     MutableMergeUnmatchable,
-    Merge,
+    MergeBySource,
+    MergeByValues,
     ReturnedMerge
 } from "./merge";
 export type { MutableUpdate, Update, ReturnedUpdate } from "./update";

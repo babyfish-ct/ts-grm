@@ -12,7 +12,7 @@
  * @author 陈涛 (Chen Tao)
  */
 
-import { err, ExpressionOrder, RootQuerySelection, ScalarProvider, spi } from "@ts-grm/core";
+import { err, ExpressionOrder, RootQuerySelection, ScalarProvider, spi, INSERTED_FLAG } from "@ts-grm/core";
 import { TableAlias, Column, Composite, Statement, Scope, ShadowExpr, Source, Value, valueOf, RootColumnSuffix, RootOrderByClause, RootProjectionCaluse } from "./fragment";
 import { Stack } from "./stack";
 import { Precedence } from "./precedence";
@@ -24,8 +24,7 @@ import { TableFragmentCreator } from "./table_fragment_creator";
 import { addTypeMatch } from "./utils";
 import { LambdaJoinFetchVisitor } from "@/impl/query_executor/join_fetch_visitor";
 import { createRenderTools } from "./render_tools";
-import { INSERTED_FLAG } from "@ts-grm/core";
-import { FAKE_UPDATE_COMMENT, fakeUpdatedProp } from "@/impl/mutation_executor/utils";
+import { FAKE_UPDATE_COMMENT, fakeUpdatedProp, MERGED_SOURCE, SOURCE_ROW_INDEX } from "@/impl/mutation_executor/utils";
 import { insertedSourceBaseQuery, usingInsertedSourceBaseQuery } from "@/impl/inserted_source";
 import { withFilters } from "@/impl/filter";
 
@@ -276,7 +275,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "OUTPUT") {
             this._visitReturnedProps(
-                false,
+                DMLKind.OTHER,
                 "output", 
                 insert.returnedProps, 
                 this.sqlClient.driver.returningStrategy.prefix,
@@ -298,7 +297,13 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             }
         } else {
             const props = insert.bindings as ReadonlyArray<spi.EntityProp | spi.AssociationProp>;
-            this._nodeRender.renderSourceRows(insert.source as Iterable<spi.SourceRow>, props, this.sqlClient, this._nodeRenderContext);
+            this._nodeRender.renderSourceRows(
+                insert.source as Iterable<spi.SourceRow>, 
+                props, 
+                undefined,
+                this.sqlClient, 
+                this._nodeRenderContext
+            );
         }
         if (insert.conflict != null && !(duplicatedKey && insert.conflict.bindings == null)) {            
             if (duplicatedKey) {
@@ -348,9 +353,9 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (insert.returnedProps != null && this.sqlClient.driver.returningStrategy.mode === "EXPLICIT") {
             this._visitReturnedProps(
-                false,
+                DMLKind.OTHER,
                 "returning", 
-                insert.returnedProps, 
+                insert.returnedProps,
                 this.sqlClient.driver.returningStrategy.prefix,
                 undefined
             )
@@ -374,7 +379,13 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         if (merge.kind === "BY_VALUES") {
             {
                 using _ = this._compositeStack.with(new Scope("VALUES"));
-                this._nodeRender.renderSourceRows(merge.source as Iterable<spi.SourceRow>, merge.valueProps!, this.sqlClient, this._nodeRenderContext);
+                this._nodeRender.renderSourceRows(
+                    merge.source as Iterable<spi.SourceRow>, 
+                    merge.valueProps!, 
+                    merge.alignedRowCount,
+                    this.sqlClient, 
+                    this._nodeRenderContext
+                );
             }
             this._compositeStack.current.add(" merged_source__");
             if (!this.sqlClient.driver.sourceRowsAsQuery) {
@@ -437,7 +448,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         if (merge.returnedProps != null) {
             const returningStrategy = this.sqlClient.driver.returningStrategy;
             this._visitReturnedProps(
-                true,
+                merge.alignedRowCount != null ? DMLKind.MERGE_RETURN_ALIGNED : DMLKind.MERGE,
                 returningStrategy.mode === "OUTPUT" ? "output" : "returning", 
                 merge.returnedProps, 
                 returningStrategy.prefix,
@@ -454,7 +465,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
     visitUpdate(update: spi.UpdateContract): void {
         const updateStrategy = this.sqlClient.driver.updateStrategy;
         const returningStrategy = this.sqlClient.driver.returningStrategy;
-        const realTables = update.tables.map(table => this._toRealTable(table));
+        const realTables = update.tables.map((table: any) => this._toRealTable(table));
         this._fillTableFragments(realTables);
         using _ = this._compositeStack.with(new Statement());
         this._compositeStack.current.add("update ");
@@ -484,7 +495,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (update.returnedProps != null && returningStrategy.mode === "OUTPUT") {
             this._visitReturnedProps(
-                false,
+                DMLKind.OTHER,
                 "output", 
                 update.returnedProps, 
                 returningStrategy.prefix,
@@ -512,7 +523,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
         }
         if (update.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
             this._visitReturnedProps(
-                false,
+                DMLKind.OTHER,
                 "returning", 
                 update.returnedProps, 
                 returningStrategy.prefix,
@@ -526,7 +537,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
     visitDelete(del: spi.DeleteContract) {
         const deleteStrategy = this.sqlClient.driver.deleteStrategy;
         const returningStrategy = this.sqlClient.driver.returningStrategy;
-        const realTables = del.tables.map(table => this._toRealTable(table));
+        const realTables = del.tables.map((table: any) => this._toRealTable(table));
         this._fillTableFragments(realTables);
         using _ = this._compositeStack.with(new Statement());
         this._compositeStack.current.add("delete ");
@@ -534,7 +545,13 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             this._compositeStack.current.add(new TableAlias(realTables[0]!))
         }
         if (del.returnedProps != null && returningStrategy.mode === "OUTPUT") {
-            this._visitReturnedProps(false, "output", del.returnedProps, returningStrategy.deletedPrefix, undefined);
+            this._visitReturnedProps(
+                DMLKind.OTHER,
+                "output", 
+                del.returnedProps, 
+                returningStrategy.deletedPrefix, 
+                undefined
+            );
         }
         if (deleteStrategy.secondTableOperator === "COMMA") {
             this._compositeStack.current.add("\nfrom ");
@@ -565,12 +582,12 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             wherePred.accept(this);
         }
         if (del.returnedProps != null && returningStrategy.mode === "EXPLICIT") {
-            this._visitReturnedProps(false, "returning", del.returnedProps, returningStrategy.deletedPrefix, undefined);
+            this._visitReturnedProps(DMLKind.OTHER, "returning", del.returnedProps, returningStrategy.deletedPrefix, undefined);
         }
     }
 
     private _visitReturnedProps(
-        isMerge: boolean,
+        kind: DMLKind,
         keyword: string,
         returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
         prefix: string | undefined,
@@ -583,7 +600,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 this._compositeStack.current.separator();
                 if (returnedProp === INSERTED_FLAG) {
                     (
-                        (isMerge 
+                        (kind === DMLKind.MERGE || kind === DMLKind.MERGE_RETURN_ALIGNED
                             ? this.sqlClient.driver.upsertStrategy.mergeInto
                             : this.sqlClient.driver.upsertStrategy.insertConflict
                         ) as any
@@ -601,6 +618,13 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 } else {
                     this._compositeStack.current.add((returnedProp.toStorage(this._strategy) as spi.Column).name);
                 }
+            }
+            if (kind === DMLKind.MERGE_RETURN_ALIGNED) {
+                this._compositeStack.current
+                    .separator()
+                    .add(MERGED_SOURCE)
+                    .add(".")
+                    .add(SOURCE_ROW_INDEX);
             }
         }
     }
@@ -1099,4 +1123,10 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             this._fillTableFragments(table.children);
         }
     }
+}
+
+enum DMLKind {
+    MERGE,
+    MERGE_RETURN_ALIGNED,
+    OTHER
 }

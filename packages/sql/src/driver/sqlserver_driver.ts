@@ -290,6 +290,7 @@ export class SqlServerNodeRender extends AbstractNodeRender {
     renderSourceRows(
         rows: Iterable<spi.SourceRow>,
         props: ReadonlyArray<spi.EntityProp | spi.AssociationProp>,
+        alignedRowCount: number | undefined,
         sqlClient: SqlClientImplementor,
         ctx: NodeRenderContext
     ): void {
@@ -297,7 +298,7 @@ export class SqlServerNodeRender extends AbstractNodeRender {
         const itr = rows[Symbol.iterator]();
         itr.next(); 
         if (itr.next().done) {
-            super.renderSourceRows(rows, props, sqlClient, ctx);
+            super.renderSourceRows(rows, props, alignedRowCount, sqlClient, ctx);
             return;
         }
 

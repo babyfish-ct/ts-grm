@@ -26,6 +26,7 @@ import { Scope, Value, valueOf } from "@/sql/fragment";
 import type { Pool } from "pg";
 import { UpsertStrategy } from "./deriver";
 import { SqlClientImplementor } from "@/sql_client";
+import { SOURCE_ROW_INDEX } from "@/impl/mutation_executor/utils";
 
 export class PostgresDriver extends AbstractDriver {
 
@@ -299,6 +300,7 @@ export class PostgresNodeRender extends AbstractNodeRender {
     renderSourceRows(
         rows: Iterable<spi.SourceRow>,
         props: ReadonlyArray<spi.EntityProp | spi.AssociationProp>,
+        alignedRowCount: number | undefined,
         sqlClient: SqlClientImplementor,
         ctx: NodeRenderContext
     ): void {
@@ -306,7 +308,7 @@ export class PostgresNodeRender extends AbstractNodeRender {
         const itr = rows[Symbol.iterator]();
         itr.next(); 
         if (itr.next().done) {
-            return super.renderSourceRows(rows, props, sqlClient, ctx);
+            return super.renderSourceRows(rows, props, alignedRowCount, sqlClient, ctx);
         }
 
         const strategy = sqlClient.strategy;
@@ -323,6 +325,10 @@ export class PostgresNodeRender extends AbstractNodeRender {
             ctx.text(") ");
             const column = props[i]!.toStorage(strategy) as spi.Column;
             ctx.text(column.name);
+        }
+        if (alignedRowCount != null) {
+            ctx.separator();
+            ctx.render(`generate_series(0, ${alignedRowCount - 1}) ${SOURCE_ROW_INDEX}`);
         }
     }
 }

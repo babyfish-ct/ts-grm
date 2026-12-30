@@ -47,7 +47,13 @@ export async function executeUpdate(
     });
     return {
         affectedRowCount: rows.length,
-        rows: processMutationRows(rows, update.returnedProps, options.nullAsUndefined, undefined)
+        rows: processMutationRows(
+            rows, 
+            update.returnedProps, 
+            undefined, 
+            options.nullAsUndefined, 
+            undefined
+        )
     };
 }
 

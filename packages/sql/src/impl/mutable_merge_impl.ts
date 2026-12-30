@@ -29,7 +29,8 @@ import {
     BaseQueryMapOf, 
     dsl, 
     err, 
-    Merge, 
+    MergeBySource,
+    MergeByValues, 
     MutableMerge, 
     MutableMergeByValues, 
     MutableMergeMatchable, 
@@ -44,6 +45,7 @@ import { SourceRowImpl, toTable } from "./utils";
 import { entityOf } from "./insert_impl";
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { MergeImpl } from "./merge_impl";
+import { MERGED_SOURCE } from "./mutation_executor/utils";
 
 export class MutableMergeImpl<
     TModel extends AnyModel | AnyAssociationModel
@@ -70,7 +72,8 @@ export class MutableMergeImpl<
         query: TQuery    
     ): MutableMergeMatcher<
         TModel, 
-        Table<BaseModel<BaseQueryMapOf<TQuery>>, "NONE">
+        Table<BaseModel<BaseQueryMapOf<TQuery>>, "NONE">,
+        false
     >;
 
     using<
@@ -79,7 +82,8 @@ export class MutableMergeImpl<
         model: TSourceModel
     ): MutableMergeMatcher<
         TModel, 
-        Table<TSourceModel, "NONE">
+        Table<TSourceModel, "NONE">,
+        false
     >;
 
     using(
@@ -148,7 +152,7 @@ class MutableMergeByValuesImpl<
 
     row(
         ...values: __MutatedLiterals<TModel, TKeys>
-    ): MutableMergeMatcher<TModel, PartialTable<TModel, TKeys[number]>> {
+    ): MutableMergeMatcher<TModel, PartialTable<TModel, TKeys[number]>, true> {
         return this.rows(values);
     }
 
@@ -156,7 +160,7 @@ class MutableMergeByValuesImpl<
         ...rows: ReadonlyArray<
             __MutatedLiterals<TModel, TKeys>
         >
-    ): MutableMergeMatcher<TModel, PartialTable<TModel, TKeys[number]>> {
+    ): MutableMergeMatcher<TModel, PartialTable<TModel, TKeys[number]>, true> {
         const sourceRows = rows.map(row => new SourceRowImpl(row));
         const sourceTable = toTable(this._model).__lock(MERGED_SOURCE, this._keys) as any as PartialTable<TModel, TKeys[number]>;
         return new MutableMergeMatcherImpl(this._sqlClient, this._model, sourceRows, this._valueProps, sourceTable);
@@ -165,10 +169,12 @@ class MutableMergeByValuesImpl<
 
 class MutableMergeMatcherImpl<
     TModel extends AnyModel | AnyAssociationModel,
-    TSourceTableLike extends __TableLike
+    TSourceTableLike extends __TableLike,
+    TByValues extends boolean
 > implements MutableMergeMatcher<
     TModel,
-    TSourceTableLike                                                                       
+    TSourceTableLike,
+    TByValues                                                                       
 > {
     private readonly _mergedTable: Table<TModel, "NONE">;
 
@@ -191,7 +197,8 @@ class MutableMergeMatcherImpl<
         ) => Predicate
     ): MutableMergeMatchable<
         TModel, 
-        TSourceTableLike
+        TSourceTableLike,
+        TByValues
     > {
         const that = this;
         const ctx = new class implements __MergeConditionContext<TModel, TSourceTableLike> {
@@ -216,10 +223,12 @@ class MutableMergeMatcherImpl<
 
 class MutableMergeMatchableImpl<
     TModel extends AnyModel | AnyAssociationModel,
-    TSourceTableLike extends __TableLike
+    TSourceTableLike extends __TableLike,
+    TByValues extends boolean
 > implements MutableMergeMatchable<
     TModel,
-    TSourceTableLike
+    TSourceTableLike,
+    TByValues
 > {
     constructor(
         private readonly _sqlClient: SqlClientImplementor,
@@ -235,7 +244,7 @@ class MutableMergeMatchableImpl<
 
     matched(
         fn?: (ctx: __MergeMatchedContext<TModel, TSourceTableLike>) => void
-    ): MutableMergeUnmatchable<TModel, TSourceTableLike> {
+    ): MutableMergeUnmatchable<TModel, TSourceTableLike, TByValues> {
         const bindings: Array<spi.Binding> = [];
         if (fn != null) {
             const that = this;
@@ -286,10 +295,12 @@ class MutableMergeMatchableImpl<
 
 class MutableMergeUnmatchableImpl<
     TModel extends AnyModel | AnyAssociationModel,
-    TSourceTableLike extends __TableLike
+    TSourceTableLike extends __TableLike,
+    TByValues extends boolean
 > implements MutableMergeUnmatchable<
     TModel, 
-    TSourceTableLike
+    TSourceTableLike,
+    TByValues
 > {
 
     constructor(
@@ -305,7 +316,9 @@ class MutableMergeUnmatchableImpl<
 
     unmatched(
         fn?: (ctx: __MergeUnmatchedContext<TModel, TSourceTableLike>) => void    
-    ): Merge<TModel> {
+    ): TByValues extends true
+        ? MergeByValues<TModel>
+        : MergeBySource<TModel> {
         const bindings: Array<spi.Binding> = [];
         if (fn != null) {
             const that = this;
@@ -354,5 +367,3 @@ class MutableMergeUnmatchableImpl<
         );
     }
 }
-
-export const MERGED_SOURCE = "merged_source__";
