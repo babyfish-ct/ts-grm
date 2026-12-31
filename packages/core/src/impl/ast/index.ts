@@ -86,6 +86,7 @@ export type {
     MergeContract, 
     SourceRow, 
     Binding,
+    ReturningOptions,
     UpdateContract, 
     DeleteContract,
     DeleteOptions 

@@ -68,14 +68,26 @@ export interface MergeContract {
 
     readonly isFakeUpdate: boolean;
 
-    readonly returnedProps: ReadonlyArray<EntityProp | AssociationProp | typeof INSERTED_FLAG> | undefined;
-
-    readonly alignedRowCount: number | undefined;
+    readonly returningOptions: ReturningOptions | undefined;
 }
 
 export interface SourceRow {
 
     get(col: number): any;
+}
+
+export interface ReturningOptions {
+
+    readonly props: ReadonlyArray<EntityProp | AssociationProp | typeof INSERTED_FLAG>;
+
+    readonly aligned: boolean;
+
+    readonly alignedRowCount: number | undefined;
+
+    readonly alignedMappings: {
+        readonly inputIndices: ReadonlyArray<number>;
+        readonly outputIndices: ReadonlyArray<number>;
+    } | undefined;
 }
 
 export interface UpdateContract {

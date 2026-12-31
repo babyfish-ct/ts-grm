@@ -26,6 +26,7 @@ import { Composite, Statement, RootOrderByClause, RootProjectionCaluse, RootQuer
 import { DeleteStragtegy, PaginationStrategy, PaginationTransformer, ReturningStrategy, UpdateStrategy, UpsertStrategy } from "./deriver";
 import { SqlClientImplementor } from "@/sql_client";
 import { SourceRowImpl } from "@/impl/utils";
+import { SOURCE_ROW_INDEX } from "@/impl/mutation_executor/utils";
 
 export class SqlServerDriver extends AbstractDriver {
 
@@ -304,13 +305,17 @@ export class SqlServerNodeRender extends AbstractNodeRender {
 
         const span = props.length;
         const items = [];
+        let rowIndex = 0;
         for (const row of rows) {
-            if (row instanceof SourceRowImpl) {
+            if (alignedRowCount == null && row instanceof SourceRowImpl) {
                 items.push(row.data);
             } else {
                 const item = [];
                 for (let i = 0; i < span; i++) {
                     item.push(row.get(i));
+                }
+                if (alignedRowCount != null) {
+                    item.push(rowIndex++);
                 }
                 items.push(item);
             }
@@ -329,6 +334,13 @@ export class SqlServerNodeRender extends AbstractNodeRender {
             ctx.text(" ");
             ctx.text(driver.typeName(prop.scalarType!));
             ctx.text(` '$[${i}]'`);
+        }
+        if (alignedRowCount != null) {
+            ctx.separator();
+            ctx.text(SOURCE_ROW_INDEX)
+            ctx.text(" int '$[");
+            ctx.text(props.length.toString())
+            ctx.text("]'")
         }
     }
 }

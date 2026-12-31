@@ -4,8 +4,7 @@ import { convertData } from "../data_converter";
 
 export function processMutationRows(
     rows: DataRows,
-    returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
-    alignedRowCount: number | undefined,
+    returningOptions: spi.ReturningOptions | ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG>,
     nullAsUndefined: boolean,
     dataGetter: DataGetter | undefined
 ): ReadonlyArray<any> {
@@ -13,16 +12,23 @@ export function processMutationRows(
     if (size === 0) {
         return rows;
     }
-    const finalRows = alignedRowCount == null ? new Array(alignedRowCount) : rows as Array<any>;
+    const options: spi.ReturningOptions = Array.isArray(returningOptions)
+        ? { props: returningOptions, aligned: false, alignedRowCount: undefined, alignedMappings: undefined }
+        : returningOptions as spi.ReturningOptions;
+    const returnedProps = options.props;
+    const finalRows = options.aligned ? 
+        Array(options.alignedRowCount).fill(nullAsUndefined ? undefined : null) : 
+        rows as Array<any>;
     const nullValue = nullAsUndefined ? undefined : null;
     const finalGetter: DataGetter = dataGetter ?? ((row, i, _) => row[i]);
+    const rowIndexTranslator = createReturnedIndexTranslator(rows, options);
     if (returnedProps.length === 1) {
         for (let i = 0; i < size; i++) {
-            finalRows[i] = processMutationData(finalGetter(rows[i]!, 0, returnedProps[0]!), returnedProps[0]!, nullValue);
+            finalRows[rowIndexTranslator(i)] = processMutationData(finalGetter(rows[i]!, 0, returnedProps[0]!), returnedProps[0]!, nullValue);
         }
     } else {
         for (let i = 0; i < size; i++) {
-            finalRows[i] = processMutationRow(rows[i]!, returnedProps, nullValue, finalGetter);
+            finalRows[rowIndexTranslator(i)] = processMutationRow(rows[i]!, returnedProps, nullValue, finalGetter);
         }
     }
     return finalRows;
@@ -107,6 +113,19 @@ export function fakeUpdatedProp(
         }
     }
     return result?.prop ?? conflictProps[0]!;
+}
+
+type ReturnedIndexTranslator = (dbRowIndex: number) => number;
+
+function createReturnedIndexTranslator(
+    rows: DataRows,
+    options: spi.ReturningOptions
+): ReturnedIndexTranslator {
+    if (options.alignedRowCount != null) {
+        const offset = options.props.length;
+        return i => rows[i]![offset];
+    }
+    return i => i; 
 }
 
 export const FAKE_UPDATE_COMMENT = " /* fake update */ ";

@@ -50,7 +50,7 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
                 .createMerge(BOOK)
                 .using("__discriminator", "name", "edition", "price", "storeId")
                 .rows(
-                    ["PaperBook", "Cockroach DB Guide", 1, 67.9, "2"],
+                    ["PaperBook", "CockroachDB Guide", 1, 67.9, "2"],
                     ["PaperBook", "GraphQL in Action", 3, 67.9, "2"]
                 )
                 .on(ctx =>
@@ -107,7 +107,7 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
             `,
             args: [
                 [ 'PaperBook', 'PaperBook' ],
-                [ 'Cockroach DB Guide', 'GraphQL in Action' ],
+                [ 'CockroachDB Guide', 'GraphQL in Action' ],
                 [ 1, 3 ],
                 [ 67.9, 67.9 ],
                 [ '2', '2' ]
@@ -130,7 +130,7 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
                 .createMerge(BOOK)
                 .using("__discriminator", "name", "edition", "price", "storeId")
                 .rows(
-                    ["PaperBook", "Cockroach DB Guide", 1, 67.9, "2"],
+                    ["PaperBook", "CockroachDB Guide", 1, 67.9, "2"],
                     ["PaperBook", "GraphQL in Action", 3, 67.9, "2"]
                 )
                 .on(ctx =>
@@ -151,7 +151,137 @@ describe.runIf(isExternalDbTestEnabled)("MergePostgresTest", () => {
                 .returningAligned("id", INSERTED_FLAG)
                 .execute();
         });
-        sqlRecord.log();
+        sqlRecord.assert({
+            sql: `
+                merge into BOOK tb_1_
+                using(
+                    select 
+                        unnest($1::text[]) TYPE,
+                        unnest($2::text[]) NAME,
+                        unnest($3::integer[]) EDITION,
+                        unnest($4::numeric(10, 2)[]) PRICE,
+                        unnest($5::bigint[]) STORE_ID,
+                        generate_series(0, 1) source_row_index__
+                ) merged_source__
+                on 
+                    (tb_1_.NAME, tb_1_.EDITION) = (merged_source__.NAME, merged_source__.EDITION)
+                when matched then
+                    update set
+                        PRICE = tb_1_.PRICE + merged_source__.PRICE
+                when not matched then
+                    insert(
+                        TYPE,
+                        NAME,
+                        EDITION,
+                        PRICE,
+                        STORE_ID
+                    ) values(
+                        merged_source__.TYPE,
+                        merged_source__.NAME,
+                        merged_source__.EDITION,
+                        merged_source__.PRICE,
+                        merged_source__.STORE_ID
+                    )
+                returning 
+                    ID,
+                    merge_action() = 'INSERT',
+                    merged_source__.source_row_index__
+            `,
+            args: [
+                [ 'PaperBook', 'PaperBook' ],
+                [ 'CockroachDB Guide', 'GraphQL in Action' ],
+                [ 1, 3 ],
+                [ 67.9, 67.9 ],
+                [ '2', '2' ]
+            ],
+            purpose: "merge"
+        });
+        expect(result).toEqual({ 
+            affectedRowCount: 2, 
+            rows: [
+                [ 101, true ], 
+                [ 12, false ] 
+            ] 
+        });
+    });
+
+    it("mergeEntityWithNullAlignedRow", async () => {
+        const result = await sqlClient.execute(async () => {
+            setRollbackOnly(sqlClient);
+            return sqlClient
+                .createMerge(BOOK)
+                .using("__discriminator", "name", "edition", "price", "storeId")
+                .rows(
+                    ["PaperBook", "CockroachDB Guide", 1, 67.9, "2"],
+                    ["PaperBook", "GraphQL in Action", 3, 57.9, "2"],
+                    ["PaperBook", "YugabyteDB Guide", 3, 67.5, "2"]
+                )
+                .on(ctx =>
+                    dsl.tuple(ctx.old.name, ctx.old.edition).eq(
+                        dsl.tuple(ctx.new.name, ctx.new.edition)
+                    )
+                )
+                .matched()
+                .unmatched(ctx => ctx
+                    .insert("__discriminator", ctx.new.__discriminator)
+                    .insert("name", ctx.new.name)
+                    .insert("edition", ctx.new.edition)
+                    .insert("price", ctx.new.price)
+                    .insert("storeId", ctx.new.storeId)
+                )
+                .returningAligned("id", INSERTED_FLAG)
+                .execute();
+        });
+        sqlRecord.assert({
+            sql: `
+                merge into BOOK tb_1_
+                using(
+                    select 
+                        unnest($1::text[]) TYPE,
+                        unnest($2::text[]) NAME,
+                        unnest($3::integer[]) EDITION,
+                        unnest($4::numeric(10, 2)[]) PRICE,
+                        unnest($5::bigint[]) STORE_ID,
+                        generate_series(0, 2) source_row_index__
+                ) merged_source__
+                on 
+                    (tb_1_.NAME, tb_1_.EDITION) = (merged_source__.NAME, merged_source__.EDITION)
+                when not matched then
+                    insert(
+                        TYPE,
+                        NAME,
+                        EDITION,
+                        PRICE,
+                        STORE_ID
+                    ) values(
+                        merged_source__.TYPE,
+                        merged_source__.NAME,
+                        merged_source__.EDITION,
+                        merged_source__.PRICE,
+                        merged_source__.STORE_ID
+                    )
+                returning 
+                    ID,
+                    merge_action() = 'INSERT',
+                    merged_source__.source_row_index__
+            `,
+            args: [
+                [ 'PaperBook', 'PaperBook', 'PaperBook' ],
+                [ 'CockroachDB Guide', 'GraphQL in Action', 'YugabyteDB Guide' ],
+                [ 1, 3, 3 ],
+                [ 67.9, 57.9, 67.5 ],
+                [ '2', '2', '2' ]
+            ],
+            purpose: "merge"
+        });
+        expect(result).toEqual({ 
+            affectedRowCount: 2, 
+            rows: [ 
+                [ 101, true ], 
+                null, 
+                [ 102, true ] 
+            ] 
+        });
     });
 
     it("mergeAssociation", async () => {

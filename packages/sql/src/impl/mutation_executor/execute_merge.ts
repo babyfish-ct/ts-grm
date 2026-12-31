@@ -30,7 +30,7 @@ export async function executeMerge(
     if (!(merge.source instanceof BaseModelImpl)) {
         const itr = (merge.source as Iterable<any>)[Symbol.iterator]();
         if (itr.next().done) {
-            return merge.returnedProps != null
+            return merge.returningOptions != null
                 ? { affectedRowCount: 0, rows: [] }
                 : { affectedRowCount: 0 };
         }
@@ -38,7 +38,7 @@ export async function executeMerge(
     const [sql, args] = buildMergeStatement(sqlClient, merge);
     const transactionManager = sqlClient.driver.transactionManager;
     return await transactionManager.execute(DEFAULT_TRANSACTION_OPTIONS, async () => {
-        if (merge.returnedProps != null) {
+        if (merge.returningOptions != null) {
             const rows = await sqlClient.executor.executeQuery(
                 sql, 
                 args, 
@@ -48,8 +48,7 @@ export async function executeMerge(
                 affectedRowCount: rows.length,
                 rows: processMutationRows(
                     rows, 
-                    merge.returnedProps, 
-                    merge.alignedRowCount,
+                    merge.returningOptions,
                     options.nullAsUndefined, 
                     sqlClient.driver.returningStrategy.getter
                 )

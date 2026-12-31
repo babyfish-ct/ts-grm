@@ -382,7 +382,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 this._nodeRender.renderSourceRows(
                     merge.source as Iterable<spi.SourceRow>, 
                     merge.valueProps!, 
-                    merge.alignedRowCount,
+                    merge.returningOptions?.alignedRowCount,
                     this.sqlClient, 
                     this._nodeRenderContext
                 );
@@ -394,6 +394,9 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                     this._compositeStack.current.separator();
                     const column = prop.toStorage(this._strategy) as spi.Column;
                     this._compositeStack.current.add(column.name);
+                }
+                if (merge.returningOptions?.alignedRowCount != null) {
+                    this._compositeStack.current.separator().add(SOURCE_ROW_INDEX);
                 }
             }
         } else {
@@ -445,12 +448,12 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
             }
         }
 
-        if (merge.returnedProps != null) {
+        if (merge.returningOptions != null) {
             const returningStrategy = this.sqlClient.driver.returningStrategy;
             this._visitReturnedProps(
-                merge.alignedRowCount != null ? DMLKind.MERGE_RETURN_ALIGNED : DMLKind.MERGE,
+                merge.returningOptions.alignedRowCount != null ? DMLKind.MERGE_WITH_SOURCE_ROW_INDEX : DMLKind.MERGE,
                 returningStrategy.mode === "OUTPUT" ? "output" : "returning", 
-                merge.returnedProps, 
+                merge.returningOptions.props, 
                 returningStrategy.prefix,
                 undefined
             );
@@ -600,7 +603,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                 this._compositeStack.current.separator();
                 if (returnedProp === INSERTED_FLAG) {
                     (
-                        (kind === DMLKind.MERGE || kind === DMLKind.MERGE_RETURN_ALIGNED
+                        (kind === DMLKind.MERGE || kind === DMLKind.MERGE_WITH_SOURCE_ROW_INDEX
                             ? this.sqlClient.driver.upsertStrategy.mergeInto
                             : this.sqlClient.driver.upsertStrategy.insertConflict
                         ) as any
@@ -619,7 +622,7 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
                     this._compositeStack.current.add((returnedProp.toStorage(this._strategy) as spi.Column).name);
                 }
             }
-            if (kind === DMLKind.MERGE_RETURN_ALIGNED) {
+            if (kind === DMLKind.MERGE_WITH_SOURCE_ROW_INDEX) {
                 this._compositeStack.current
                     .separator()
                     .add(MERGED_SOURCE)
@@ -1127,6 +1130,6 @@ export class FragmentGenGenVisitor extends spi.AbstractVisitor {
 
 enum DMLKind {
     MERGE,
-    MERGE_RETURN_ALIGNED,
+    MERGE_WITH_SOURCE_ROW_INDEX,
     OTHER
 }

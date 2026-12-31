@@ -32,7 +32,7 @@ import {
 } from "@ts-grm/core";
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { executeMerge } from "./mutation_executor/execute_merge";
-import { importedPropsOf } from "./utils";
+import { importedPropsOf, rowCount } from "./utils";
 
 export class MergeImpl<
     TModel extends AnyModel | AnyAssociationModel
@@ -87,7 +87,7 @@ export class MergeImpl<
             throw new err.ArgumentError(`The function "returning" must accept at least one key`);
         }
         const returnedProps = importedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
-        return new ReturnedMergeImpl(
+        return new ReturnedMergeImpl<TModel, TKeys, false>(
             this.sqlClient,
             this.source,
             this.valueProps,
@@ -97,8 +97,12 @@ export class MergeImpl<
             this.matchedBindings,
             this.unmatchedBindings,
             this.isFakeUpdate,
-            returnedProps,
-            false
+            {
+                props: returnedProps,
+                aligned: false,
+                alignedRowCount: undefined,
+                alignedMappings: undefined
+            }
         );
     }
 
@@ -110,8 +114,14 @@ export class MergeImpl<
         if (keys.length < 1) {
             throw new err.ArgumentError(`The function "returningAligned" must accept at least one key`);
         }
+        if (this.source instanceof BaseModelImpl) {
+            throw new err.StateError(
+                `The merge based on base model does not support "returningAligned"`
+            );
+        }
+        const size = rowCount(this.source as Iterable<any>);
         const returnedProps = importedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
-        return new ReturnedMergeImpl(
+        return new ReturnedMergeImpl<TModel, TKeys, true>(
             this.sqlClient,
             this.source,
             this.valueProps,
@@ -121,8 +131,12 @@ export class MergeImpl<
             this.matchedBindings,
             this.unmatchedBindings,
             this.isFakeUpdate,
-            returnedProps,
-            true
+            {
+                props: returnedProps,
+                aligned: true,
+                alignedRowCount: size > 1 ? size : undefined,
+                alignedMappings: undefined
+            }
         );
     }
 
@@ -130,7 +144,7 @@ export class MergeImpl<
         return undefined;
     }
 
-    get alignedRowCount(): undefined {
+    get returningOptions(): undefined {
         return undefined;
     }
 
@@ -161,26 +175,8 @@ export class ReturnedMergeImpl<
         readonly matchedBindings: ReadonlyArray<spi.Binding> | undefined,
         readonly unmatchedBindings: ReadonlyArray<spi.Binding> | undefined,
         readonly isFakeUpdate: boolean,
-        readonly returnedProps: ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG> | undefined,
-        aligned: TAligned
+        readonly returningOptions: spi.ReturningOptions
     ) {
-        if (aligned) {
-            if (source instanceof BaseModelImpl) {
-                throw new err.ArgumentError(`"aligned" cannot be true when source is base model`);
-            }
-            let size: number;
-            if (Array.isArray(source)) {
-                size = source.length;
-            } else {
-                size = 0;
-                for (const _ of source as Iterable<any>) {
-                    size++;
-                }
-            }
-            this.alignedRowCount = size > 1 ? size : undefined;
-        } else {
-            this.alignedRowCount = undefined;
-        }
     }
 
     get kind(): "BY_VALUES" | "BY_BASE_MODEL" {

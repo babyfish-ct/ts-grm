@@ -16,7 +16,7 @@ import { DataRows } from "@/impl/data_row_reader";
 import { Value } from "@/sql/fragment";
 import { AbstractTransactionManager, TransactionContext } from "./abstract_transaction_manager";
 import { Executor, Purpose } from "./executor";
-import { Isolation, suppressUnused } from "@ts-grm/core";
+import { Isolation } from "@ts-grm/core";
 import { AbstractSyncPool } from "./abstract_sync_pool";
 
 // Only import types

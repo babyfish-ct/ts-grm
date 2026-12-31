@@ -50,7 +50,6 @@ export async function executeUpdate(
         rows: processMutationRows(
             rows, 
             update.returnedProps, 
-            undefined, 
             options.nullAsUndefined, 
             undefined
         )

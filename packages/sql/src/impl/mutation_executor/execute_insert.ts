@@ -56,7 +56,6 @@ export async function executeInsert(
                 rows: processMutationRows(
                     rows, 
                     insert.returnedProps, 
-                    undefined,
                     options.nullAsUndefined, 
                     sqlClient.driver.returningStrategy.getter
                 )
@@ -148,7 +147,11 @@ function insertToMerge(
         matchedBindings,
         umatchedBindings,
         isFakeUpdate,
-        insert.returnedProps!,
-        false
+        {
+            props: insert.returnedProps!,
+            aligned: false,
+            alignedRowCount: undefined,
+            alignedMappings: undefined
+        }
     );
 }

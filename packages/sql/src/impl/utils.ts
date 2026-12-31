@@ -159,3 +159,16 @@ export function hasAll<E>(
     }
     return true;
 }
+
+export function rowCount(
+    rows: Iterable<any>
+): number {
+    if (Array.isArray(rows)) {
+        return rows.length;
+    }
+    let size = 0;
+    for (const _ of rows) {
+        size++;
+    }
+    return size;
+}
