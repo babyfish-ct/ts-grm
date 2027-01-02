@@ -31,7 +31,7 @@ export type {
     FindRangeOptions,
     FindPageOptions
 } from "./sql_client";
-export type { AtLeastOne, AtLeastTwo, MutationResult, MutationResultWithData } from "./utils";
+export type { AtLeastOne, AtLeastTwo, MutationResult, MutationResultWithData, ImportedResultType } from "./utils";
 export type { Criteria } from "./criteria";
 export { criteria } from "./criteria";
 export type { ExprTuple, ExprTupleMatchable } from "./tuple";
@@ -51,6 +51,8 @@ export type {
     MutableInsertSourceQuery,
     InsertSource,
     Insert,
+    InsertBySource,
+    InsertByValues,
     OnConflictInsert,
     OnConflictEntityInsert,
     OnConflictAssociationInsert,

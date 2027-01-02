@@ -15,7 +15,7 @@
 import { AnyAssociationModel } from "./association";
 import { __MutatedValue, __MutatedMembers, __MutatedLiterals, __MutatedReturn, __MutatedReturnKey } from "./mutate_internal_types";
 import { AnyModel } from "@/schema/model";
-import { AtLeastOne, MutationResult, MutationResultWithData } from "./utils";
+import { AtLeastOne, ImportedResultType, MutationResult } from "./utils";
 import { AbstractMutableBaseQuery, BaseModel, BaseQueryProjection, BaseQuerySelectMapArgs } from "./base_query";
 import { Table } from "./table";
 import { __TableLike } from "./table_internal_types";
@@ -28,11 +28,11 @@ export interface MutableInsert<
 > {
     row(
         ...values: __MutatedLiterals<TModel, TKeys>
-    ): OnConflictInsert<TModel, TKeys>;
+    ): OnConflictInsert<TModel, TKeys, true>;
     
     rows(
         ...rows: ReadonlyArray<__MutatedLiterals<TModel, TKeys>>
-    ): OnConflictInsert<TModel, TKeys>;
+    ): OnConflictInsert<TModel, TKeys, true>;
 
     using(
         fn: (
@@ -42,7 +42,7 @@ export interface MutableInsert<
         ) => InsertSource<{
             readonly [K in TKeys[number]]: __MutatedMembers<TModel, true>[K & keyof __MutatedMembers<TModel, true>]
         } & BaseQuerySelectMapArgs>
-    ): OnConflictInsert<TModel, TKeys>;
+    ): OnConflictInsert<TModel, TKeys, false>;
 
     using(
         kind: "DERIVED" | "CTE",
@@ -53,7 +53,7 @@ export interface MutableInsert<
         ) => InsertSource<{
             readonly [K in TKeys[number]]: __MutatedMembers<TModel, true>[K & keyof __MutatedMembers<TModel, true>]
         } & BaseQuerySelectMapArgs>
-    ): OnConflictInsert<TModel, TKeys>;
+    ): OnConflictInsert<TModel, TKeys, false>;
 }
 
 export interface MutableInsertSourceContext<TSelectionMap extends BaseQuerySelectMapArgs> {
@@ -118,32 +118,86 @@ export interface InsertSource<
     };
 }
 
-export interface Insert<
+export interface InsertBySource<
     TModel extends AnyModel | AnyAssociationModel,
 > {
+    /**
+     * Returns the result set exactly as the database produces it.
+     *
+     * Note:
+     * - There may be fewer result rows than input rows
+     *   (e.g. conflicting rows skipped by `doNothing`).
+     * - The order of result rows is not guaranteed to match the input order.
+     *
+     * Do not correlate results with input rows by array index.
+     */
     returning<
         const TReturnedKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
     >(
         ...keys: TReturnedKeys
-    ): ReturnedInsert<TModel, TReturnedKeys>;
+    ): ReturnedInsert<TModel, TReturnedKeys, false>;
 
     execute(): Promise<MutationResult>;
 }
 
+export interface InsertByValues<
+    TModel extends AnyModel | AnyAssociationModel,
+> {
+    /**
+     * Returns the result set exactly as the database produces it.
+     *
+     * Note:
+     * - There may be fewer result rows than input rows
+     *   (e.g. conflicting rows skipped by `doNothing`).
+     * - The order of result rows is not guaranteed to match the input order.
+     *
+     * Do not correlate results with input rows by array index.
+     */
+    returning<
+        const TReturnedKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
+    >(
+        ...keys: TReturnedKeys
+    ): ReturnedInsert<TModel, TReturnedKeys, false>;
+
+    /**
+     * Returns results aligned one-to-one with the input rows.
+     *
+     * - The returned array has the same length as the input.
+     * - `rows[i]` corresponds to the `i`-th input row.
+     * - The entry is `null` if that input row produced no result.
+     */
+    returningAligned<
+        const TReturnedKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
+    >(
+        ...keys: TReturnedKeys
+    ): ReturnedInsert<TModel, TReturnedKeys, true>;
+
+    execute(): Promise<MutationResult>;
+}
+
+export type Insert<
+    TModel extends AnyModel | AnyAssociationModel,
+    TByValues extends boolean
+> = TByValues extends true 
+    ? InsertByValues<TModel> 
+    : InsertBySource<TModel>;
+
 export type OnConflictInsert<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>,
+    TByValues extends boolean
 > = 
     TModel extends AnyAssociationModel
-        ? OnConflictAssociationInsert<TModel>
+        ? OnConflictAssociationInsert<TModel, TByValues>
     : TModel extends AnyModel
-        ? OnConflictEntityInsert<TModel, TKeys>
+        ? OnConflictEntityInsert<TModel, TKeys, TByValues>
     : never;
 
-export interface OnConflictEntityInsert<
+export type OnConflictEntityInsert<
     TModel extends AnyModel,
     TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>,
-> extends Insert<TModel> {
+    TAligned extends boolean
+> = Insert<TModel, TAligned> & {
 
     onConflict<
         TConflictKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
@@ -152,37 +206,47 @@ export interface OnConflictEntityInsert<
     ): OnConflictEntityUpdate<
         TModel,
         TKeys[number],
-        Exclude<TKeys[number], TConflictKeys[number]>
+        Exclude<TKeys[number], TConflictKeys[number]>,
+        TAligned
     >;
-}
+};
 
-export interface OnConflictAssociationInsert<
-    TModel extends AnyAssociationModel
-> extends Insert<TModel> {
+export type OnConflictAssociationInsert<
+    TModel extends AnyAssociationModel,
+    TAligned extends boolean
+> = Insert<TModel, TAligned> & {
 
-    onConflictAll(): OnConflictAssociationUpdate<TModel>;
+    onConflictAll(): OnConflictAssociationUpdate<TModel, TAligned>;
 
     onConflict<
         TConflictKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
     >(
         ...conflictKeys: TConflictKeys
-    ): OnConflictAssociationUpdate<
-        TModel
-    >;
-}
+    ): OnConflictAssociationUpdate<TModel, TAligned>;
+};
 
 export interface OnConflictEntityUpdate<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends keyof __MutatedMembers<TModel>,
-    TUpdatableKeys extends keyof __MutatedMembers<TModel>
+    TUpdatableKeys extends keyof __MutatedMembers<TModel>,
+    TAligned extends boolean
 > {
-    doNothing(): Insert<TModel>;
+    doNothing(): Insert<TModel, TAligned>;
 
-    doFakeUpdate(): Insert<TModel>;
+    doFakeUpdate(): Insert<TModel, TAligned>;
     
     doUpdate(
         fn: (ctx: OnConflictEntityUpdateContext<TModel, TKeys, TUpdatableKeys>) => void
-    ): Insert<TModel>;
+    ): Insert<TModel, TAligned>;
+}
+
+export interface OnConflictAssociationUpdate<
+    TModel extends AnyModel | AnyAssociationModel,
+    TAligned extends boolean
+> {
+    doNothing(): Insert<TModel, TAligned>;
+
+    doFakeUpdate(): Insert<TModel, TAligned>;
 }
 
 export interface OnConflictEntityUpdateContext<
@@ -200,17 +264,21 @@ export interface OnConflictEntityUpdateContext<
     ): this;
 }
 
-export interface OnConflictAssociationUpdate<
-    TModel extends AnyModel | AnyAssociationModel
-> {
-    doNothing(): Insert<TModel>;
-
-    doFakeUpdate(): Insert<TModel>;
-}
+export type InsertReturnedRow<
+    TModel extends AnyModel | AnyAssociationModel,
+    TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>,
+    TNullAsUndefined extends boolean
+> = 
+    TKeys["length"] extends 1
+        ? __MutatedReturn<TModel, TKeys[0], TNullAsUndefined>
+        : {
+            -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined>
+        };
 
 export interface ReturnedInsert<
     TModel extends AnyModel | AnyAssociationModel,
-    TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
+    TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>,
+    TAligned extends boolean
 > {
 
     execute<
@@ -220,13 +288,11 @@ export interface ReturnedInsert<
             readonly nullAsUndefined: TNullAsUndefined
         }
     ): Promise<
-        TKeys["length"] extends 1
-            ? MutationResultWithData<
-                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
-            >
-            : MutationResultWithData<{
-                -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-            }>
+        ImportedResultType<
+            TModel,
+            TKeys,
+            TAligned,
+            TNullAsUndefined
+        >
     >;
 }
-

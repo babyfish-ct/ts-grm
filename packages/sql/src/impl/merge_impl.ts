@@ -28,7 +28,8 @@ import {
     MergeBySource,
     MergeByValues, 
     ReturnedMerge, 
-    spi
+    spi,
+    ImportedResultType
 } from "@ts-grm/core";
 import { BaseModelImpl } from "./abstract_base_query_impl";
 import { executeMerge } from "./mutation_executor/execute_merge";
@@ -192,29 +193,12 @@ export class ReturnedMergeImpl<
             readonly nullAsUndefined: TNullAsUndefined
         }
     ): Promise<
-        TAligned extends false
-            ? TKeys["length"] extends 1
-                ? MutationResultWithData<
-                    __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
-                >
-                : MutationResultWithData<{
-                    -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-                }>
-        : TNullAsUndefined extends true
-            ? TKeys["length"] extends 1
-                ? MutationResultWithData<
-                    __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> | undefined
-                >
-                : MutationResultWithData<{
-                    -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-                } | undefined>
-        : TKeys["length"] extends 1
-            ? MutationResultWithData<
-                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> | null
-            >
-            : MutationResultWithData<{
-                -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-            } | null>
+        ImportedResultType<
+            TModel,
+            TKeys,
+            TAligned,
+            TNullAsUndefined
+        >
     > {
         const result = await executeMerge(
             this.sqlClient,

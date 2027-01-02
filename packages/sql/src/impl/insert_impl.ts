@@ -21,9 +21,7 @@ import {
     AtLeastOne, 
     BaseModel, 
     err, 
-    Insert, 
     MutationResult, 
-    MutationResultWithData, 
     OnConflictAssociationInsert, 
     OnConflictEntityInsert,  
     OnConflictEntityUpdate,
@@ -31,7 +29,9 @@ import {
     ReturnedInsert, 
     spi, 
     INSERTED_FLAG,
-    __MutatedReturnKey
+    __MutatedReturnKey,
+    InsertByValues,
+    ImportedResultType
 } from "@ts-grm/core";
 import { executeInsert } from "./mutation_executor/execute_insert";
 import { hasAll, importedPropsOf } from "./utils";
@@ -42,7 +42,7 @@ import { MERGED_SOURCE } from "./mutation_executor/utils";
 
 export class InsertImpl<
     TModel extends AnyModel | AnyAssociationModel
-> implements Insert<TModel>, spi.InsertContract, spi.Node {
+> implements InsertByValues<TModel>, spi.InsertContract, spi.Node {
 
     constructor(
         readonly sqlClient: SqlClientImplementor,
@@ -83,7 +83,7 @@ export class InsertImpl<
         const TReturnedKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
     >(
         ...keys: TReturnedKeys
-    ): ReturnedInsert<TModel, TReturnedKeys> {
+    ): ReturnedInsert<TModel, TReturnedKeys, false> {
         if (keys.length < 1) {
             throw new err.ArgumentError(`The function "returning" must accept at least one key`);
         }
@@ -123,7 +123,7 @@ export class InsertImpl<
             }
         }
         const returnedProps = importedPropsOf(this.model, keys as ReadonlyArray<string | typeof INSERTED_FLAG>);
-        return new ReturnedInsertImpl<TModel, TReturnedKeys>(
+        return new ReturnedInsertImpl<TModel, TReturnedKeys, false>(
             this.sqlClient, 
             this.model, 
             this.source, 
@@ -132,6 +132,14 @@ export class InsertImpl<
             this.conflict,
             returnedProps
         );
+    }
+
+    returningAligned<
+        const TReturnedKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
+    >(
+        ...keys: TReturnedKeys
+    ): ReturnedInsert<TModel, TReturnedKeys, true> {
+        throw new Error("Not implemented");
     }
 
     get returnedProps(): ReadonlyArray<spi.EntityProp | spi.AssociationProp | typeof INSERTED_FLAG> | undefined {
@@ -175,7 +183,7 @@ export class OnConflictInsertImpl<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends AtLeastOne<keyof __MutatedMembers<TModel>>
 > extends InsertImpl<TModel> 
-implements OnConflictEntityInsert<any, any>, OnConflictAssociationInsert<any> {
+implements OnConflictEntityInsert<any, any, true>, OnConflictAssociationInsert<any, true> {
 
     constructor(
         readonly sqlClient: SqlClientImplementor,
@@ -278,7 +286,7 @@ implements OnConflictEntityInsert<any, any>, OnConflictAssociationInsert<any> {
         >(this, conflictKeys.map(ck => entity.expandedPropMap.get(ck as string)!) as any, keys);
     }
 
-    onConflictAll(): OnConflictAssociationUpdate<TModel> {
+    onConflictAll(): OnConflictAssociationUpdate<TModel, true> {
         const entity = entityOf(this.model);
         if (!(entity instanceof spi.AssociationEntity)) {
             throw new err.StateError(`Only association model support "onConflictAll"`);
@@ -299,7 +307,7 @@ class OnConflictUpdateImpl<
     TModel extends AnyModel | AnyAssociationModel,
     TKeys extends keyof __MutatedMembers<TModel>,
     TUpdatableKeys extends keyof __MutatedMembers<TModel>
-> implements OnConflictEntityUpdate<TModel, TKeys, TUpdatableKeys>, OnConflictAssociationUpdate<TModel> {
+> implements OnConflictEntityUpdate<TModel, TKeys, TUpdatableKeys, true>, OnConflictAssociationUpdate<TModel, true> {
 
     private readonly _replacedByMerge: boolean;
 
@@ -320,7 +328,7 @@ class OnConflictUpdateImpl<
                     : "excluded";
     }
 
-    doNothing(): Insert<TModel> {
+    doNothing(): InsertByValues<TModel> {
         const conflict: spi.InsertConflict = {
             replacedByMerge: this._replacedByMerge,
             props: this._conflictProps,
@@ -341,7 +349,7 @@ class OnConflictUpdateImpl<
         );
     }
 
-    doFakeUpdate(): Insert<TModel> {
+    doFakeUpdate(): InsertByValues<TModel> {
         const conflict: spi.InsertConflict = {
             replacedByMerge: this._replacedByMerge,
             props: this._conflictProps,
@@ -363,7 +371,7 @@ class OnConflictUpdateImpl<
 
     doUpdate(
         fn: (ctx: OnConflictEntityUpdateContext<TModel, TKeys, TUpdatableKeys>) => void
-    ): Insert<TModel> {
+    ): InsertByValues<TModel> {
         const targetTable = this._createTargetTable(true)!;
         const sourceTable = this._insertImpl.entity.table(undefined).__lock(
             this._excludedAlias, 
@@ -405,8 +413,9 @@ class OnConflictUpdateImpl<
 
 class ReturnedInsertImpl<
     TModel extends AnyModel | AnyAssociationModel,
-    TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>
-> implements ReturnedInsert<TModel, TKeys>, spi.InsertContract, spi.Node {
+    TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>,
+    TAligned extends boolean
+> implements spi.InsertContract, spi.Node {
 
     constructor(
         readonly sqlClient: SqlClientImplementor,
@@ -437,13 +446,12 @@ class ReturnedInsertImpl<
             readonly nullAsUndefined: TNullAsUndefined
         }
     ): Promise<
-        TKeys["length"] extends 1
-            ? MutationResultWithData<
-                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
-            >
-            : MutationResultWithData<{
-                -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-            }>
+        ImportedResultType<
+            TModel,
+            TKeys,
+            TAligned,
+            TNullAsUndefined
+        >
     > {
         if (!this.sqlClient.driver.returningStrategy.batchSupported) {
             const sourceRows = [...this.source as Iterable<spi.SourceRow>];
@@ -476,7 +484,7 @@ class ReturnedInsertImpl<
 
     private _clone(
         source: Iterable<spi.SourceRow>
-    ): ReturnedInsertImpl<TModel, TKeys> {
+    ): ReturnedInsertImpl<TModel, TKeys, any> {
         return new ReturnedInsertImpl(
             this.sqlClient,
             this.model,

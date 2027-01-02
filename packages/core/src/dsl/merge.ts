@@ -18,7 +18,7 @@ import { __MergeMatchedContext, __MutatedLiterals, __MutatedMembers, __MutatedRe
 import { BaseModel, BaseQuery, BaseQueryMapOf } from "./base_query";
 import { Predicate } from "./expression";
 import { __MakeType, __TableLike } from "./table_internal_types";
-import { AtLeastOne, MutationResult, MutationResultWithData } from "./utils";
+import { AtLeastOne, ImportedResultType, MutationResult } from "./utils";
 import { Table } from "./table";
 import { PartialTable } from "./partial_table";
 
@@ -167,28 +167,11 @@ export interface ReturnedMerge<
             readonly nullAsUndefined: TNullAsUndefined
         }
     ): Promise<
-        TAligned extends false
-            ? TKeys["length"] extends 1
-                ? MutationResultWithData<
-                    __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
-                >
-                : MutationResultWithData<{
-                    -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-                }>
-        : TNullAsUndefined extends true
-            ? TKeys["length"] extends 1
-                ? MutationResultWithData<
-                    __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> | undefined
-                >
-                : MutationResultWithData<{
-                    -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-                } | undefined>
-        : TKeys["length"] extends 1
-            ? MutationResultWithData<
-                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> | null
-            >
-            : MutationResultWithData<{
-                -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
-            } | null>
+        ImportedResultType<
+            TModel,
+            TKeys,
+            TAligned,
+            TNullAsUndefined
+        >
     >;
 }

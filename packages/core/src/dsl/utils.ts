@@ -17,6 +17,9 @@ import { ExpressionLike } from "./expression";
 import { __ReferencePropContract, __ScalarPropContract } from "@/schema/prop_internal_types";
 import { __AllModelMembers, __RequiredModelKey } from "@/schema/model_internal_types";
 import { __MakeExpression } from "./table_internal_types";
+import { AnyModel } from "@/schema/model";
+import { AnyAssociationModel } from "./association";
+import { __MutatedReturn, __MutatedReturnKey } from "./mutate_internal_types";
 
 export class ExpressionOrder {
     
@@ -56,3 +59,33 @@ export interface MutationResultWithData<T> extends MutationResult {
 
     readonly rows: ReadonlyArray<T>;
 }
+
+export type ImportedResultType<
+    TModel extends AnyModel | AnyAssociationModel,
+    TKeys extends AtLeastOne<__MutatedReturnKey<TModel>>,
+    TAligned extends boolean,
+    TNullAsUndefined extends boolean
+> = 
+    TAligned extends false
+        ? TKeys["length"] extends 1
+            ? MutationResultWithData<
+                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> 
+            >
+            : MutationResultWithData<{
+                -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
+            }>
+    : TNullAsUndefined extends true
+        ? TKeys["length"] extends 1
+            ? MutationResultWithData<
+                __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> | undefined
+            >
+            : MutationResultWithData<{
+                -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
+            } | undefined>
+    : TKeys["length"] extends 1
+        ? MutationResultWithData<
+            __MutatedReturn<TModel, TKeys[0], TNullAsUndefined> | null
+        >
+        : MutationResultWithData<{
+            -readonly [K in keyof TKeys]: __MutatedReturn<TModel, TKeys[K], TNullAsUndefined> 
+        } | null>;
